@@ -123,7 +123,16 @@ INSERT INTO settings (key, value, description) VALUES
   ('carousel_slides', '5', 'Количество слайдов в карусели'),
   ('timezone', '"Europe/Moscow"', 'Часовой пояс'),
   ('auto_generate_threshold', '10', 'Минимум постов в очереди для автогенерации'),
-  ('openai_model', '"gpt-4o-mini"', 'Модель OpenAI'),
+  ('openai_model', '"gpt-5.4-mini"', 'Модель OpenAI'),
   ('openai_prompt_version', '"v1"', 'Версия промпта'),
   ('minimize_repeats', 'true', 'Избегать повторов стран/тем'),
-  ('require_sources', 'true', 'Требовать источники');
+  ('require_sources', 'true', 'Требовать источники'),
+  ('daily_budget_usd', '0.20', 'Дневной лимит расходов OpenAI'),
+  ('monthly_budget_usd', '5.00', 'Месячный лимит расходов OpenAI'),
+  ('budget_alert_threshold_percent', '80', 'Порог уведомления о бюджете (%)');
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON posts TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON publish_logs TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON generation_logs TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON settings TO service_role;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO service_role;

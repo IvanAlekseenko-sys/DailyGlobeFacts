@@ -14,17 +14,16 @@ function optional(key: string, fallback: string): string {
 export const config = {
   openai: {
     apiKey: required('OPENAI_API_KEY'),
-    model: optional('OPENAI_MODEL', 'gpt-4o-mini'),
     maxTokens: parseInt(optional('OPENAI_MAX_TOKENS', '2000')),
   },
   supabase: {
     url: required('SUPABASE_URL'),
-    anonKey: required('SUPABASE_ANON_KEY'),
-    serviceRoleKey: required('SUPABASE_SERVICE_ROLE_KEY'),
+    publishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
+    secretKey: required('SUPABASE_SECRET_KEY'),
     storageBucket: optional('SUPABASE_STORAGE_BUCKET', 'ig-carousel'),
   },
   redis: {
-    url: required('REDIS_URL'),
+    url: optional('REDIS_URL', ''),
   },
   instagram: {
     accessToken: optional('INSTAGRAM_ACCESS_TOKEN', ''),

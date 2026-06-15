@@ -1,0 +1,162 @@
+import OpenAI from 'openai';
+import { config } from '../../config/index.js';
+import { contentService } from '../content/content.service.js';
+import { Post, SlideContent } from '../content/content.types.js';
+import { SYSTEM_PROMPT, buildUserPrompt } from './prompts.js';
+import { v4 as uuid } from 'uuid';
+import { logger } from '../../utils/logger.js';
+import {
+  getModel,
+  getPromptVersion,
+  calculateCost,
+  checkBudget,
+  getSetting,
+} from '../../db/settings.js';
+import { supabase } from '../../db/supabase.js';
+
+const openai = new OpenAI({ apiKey: config.openai.apiKey });
+
+interface GeneratedPost {
+  topic: string;
+  country: string;
+  category: string;
+  headline: string;
+  description: string;
+  body: string;
+  hashtags: string[];
+  slides: SlideContent[];
+  source_name: string;
+  source_url: string;
+}
+
+export async function generateBatch(count: number): Promise<{ batchId: string; posts: Post[] }> {
+  const budget = await checkBudget();
+  if (!budget.allowed) {
+    logger.warn({ reason: budget.reason }, 'Budget exceeded, skipping generation');
+    throw new Error(budget.reason);
+  }
+
+  const batchId = uuid();
+  const model = getModel();
+  const promptVersion = getPromptVersion();
+  const excludedCountries = await contentService.getPublishedCountries();
+  const categoryBalance = await contentService.getCategoryBalance();
+
+  logger.info({ batchId, count, model, promptVersion, excludedCountries: excludedCountries.length }, 'Starting batch generation');
+
+  const startTime = new Date().toISOString();
+
+  const results = await Promise.allSettled(
+    Array.from({ length: count }, (_, i) =>
+      generateSingle(batchId, i, count, excludedCountries, categoryBalance, model, promptVersion)
+    )
+  );
+
+  const posts: Post[] = [];
+  let success = 0;
+  let failed = 0;
+  let totalTokens = 0;
+  let totalCost = 0;
+
+  for (const result of results) {
+    if (result.status === 'fulfilled' && result.value) {
+      posts.push(result.value);
+      success++;
+      totalTokens += result.value.token_count || 0;
+      totalCost += result.value.generation_cost_usd || 0;
+    } else {
+      failed++;
+      if (result.status === 'rejected') {
+        logger.error({ error: result.reason }, 'Generation failed');
+      }
+    }
+  }
+
+  // Log the batch generation
+  await supabase.from('generation_logs').insert({
+    batch_id: batchId,
+    started_at: startTime,
+    finished_at: new Date().toISOString(),
+    model,
+    prompt_version: promptVersion,
+    posts_generated: count,
+    success_count: success,
+    failed_count: failed,
+    total_tokens: totalTokens,
+    total_cost_usd: totalCost,
+  });
+
+  logger.info({ batchId, success, failed, totalTokens, totalCost: totalCost.toFixed(4) }, 'Batch generation complete');
+
+  return { batchId, posts };
+}
+
+async function generateSingle(
+  batchId: string,
+  index: number,
+  batchSize: number,
+  excludedCountries: string[],
+  categoryBalance: Record<string, number>,
+  model: string,
+  promptVersion: string
+): Promise<Post | null> {
+  const userPrompt = buildUserPrompt({
+    excludedCountries,
+    excludedTopics: [],
+    categoryBalance,
+    batchIndex: index,
+    batchSize,
+  });
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model,
+      max_tokens: config.openai.maxTokens,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt },
+      ],
+      response_format: { type: 'json_object' },
+    });
+
+    const content = completion.choices[0]?.message?.content;
+    if (!content) throw new Error('Empty response from OpenAI');
+
+    const parsed = JSON.parse(content) as GeneratedPost;
+
+    const slides: SlideContent[] = parsed.slides || [
+      { type: 'intro', text: parsed.headline },
+      { type: 'fact', text: parsed.body },
+      { type: 'cta', text: 'Подпишись на DailyGlobeFacts!' },
+    ];
+
+    const tokenCount = completion.usage?.total_tokens || 0;
+    const promptTokens = completion.usage?.prompt_tokens || 0;
+    const completionTokens = completion.usage?.completion_tokens || 0;
+    const costUsd = calculateCost(model, promptTokens, completionTokens);
+
+    const post = await contentService.create({
+      topic: parsed.topic,
+      country: parsed.country || undefined,
+      category: (parsed.category as any) || 'other',
+      headline: parsed.headline,
+      description: parsed.description,
+      body: parsed.body,
+      hashtags: parsed.hashtags || [],
+      slides,
+      source_name: parsed.source_name,
+      source_url: parsed.source_url,
+      openai_model: model,
+      prompt_version: promptVersion,
+      batch_id: batchId,
+      batch_index: index,
+      token_count: tokenCount,
+      generation_cost_usd: costUsd,
+    });
+
+    return post;
+  } catch (error) {
+    logger.error({ error, batchId, index }, 'Failed to generate post');
+    return null;
+  }
+}

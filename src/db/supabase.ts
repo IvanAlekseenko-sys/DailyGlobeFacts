@@ -3,7 +3,7 @@ import { config } from '../config/index.js';
 
 export const supabase: SupabaseClient = createClient(
   config.supabase.url,
-  config.supabase.serviceRoleKey,
+  config.supabase.secretKey,
   {
     auth: { persistSession: false },
   }
