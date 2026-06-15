@@ -10,7 +10,6 @@ import {
   getPromptVersion,
   calculateCost,
   checkBudget,
-  getSetting,
 } from '../../db/settings.js';
 import { supabase } from '../../db/supabase.js';
 
@@ -40,15 +39,29 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
   const model = getModel();
   const promptVersion = getPromptVersion();
   const excludedCountries = await contentService.getPublishedCountries();
-  const categoryBalance = await contentService.getCategoryBalance();
 
-  logger.info({ batchId, count, model, promptVersion, excludedCountries: excludedCountries.length }, 'Starting batch generation');
+  logger.info({ batchId, count, model, promptVersion }, 'Starting batch generation');
 
   const startTime = new Date().toISOString();
 
+  // Track countries and categories within this batch
+  const batchCountries: string[] = [];
+  const batchCategories: string[] = [];
+  const batchTopics: string[] = [];
+
   const results = await Promise.allSettled(
     Array.from({ length: count }, (_, i) =>
-      generateSingle(batchId, i, count, excludedCountries, categoryBalance, model, promptVersion)
+      generateSingle(
+        batchId,
+        i,
+        count,
+        excludedCountries,
+        batchCountries,
+        batchCategories,
+        batchTopics,
+        model,
+        promptVersion
+      )
     )
   );
 
@@ -64,6 +77,11 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
       success++;
       totalTokens += result.value.token_count || 0;
       totalCost += result.value.generation_cost_usd || 0;
+
+      // Track for next posts in batch
+      if (result.value.country) batchCountries.push(result.value.country);
+      if (result.value.category) batchCategories.push(result.value.category);
+      if (result.value.topic) batchTopics.push(result.value.topic);
     } else {
       failed++;
       if (result.status === 'rejected') {
@@ -95,15 +113,19 @@ async function generateSingle(
   batchId: string,
   index: number,
   batchSize: number,
-  excludedCountries: string[],
-  categoryBalance: Record<string, number>,
+  globalExcludedCountries: string[],
+  batchCountries: string[],
+  batchCategories: string[],
+  batchTopics: string[],
   model: string,
   promptVersion: string
 ): Promise<Post | null> {
+  const allExcludedCountries = [...globalExcludedCountries, ...batchCountries];
+
   const userPrompt = buildUserPrompt({
-    excludedCountries,
-    excludedTopics: [],
-    categoryBalance,
+    excludedCountries: allExcludedCountries,
+    excludedTopics: batchTopics,
+    excludedCategories: batchCategories,
     batchIndex: index,
     batchSize,
   });
@@ -111,7 +133,7 @@ async function generateSingle(
   try {
     const completion = await openai.chat.completions.create({
       model,
-      max_tokens: config.openai.maxTokens,
+      max_completion_tokens: config.openai.maxTokens,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -124,10 +146,17 @@ async function generateSingle(
 
     const parsed = JSON.parse(content) as GeneratedPost;
 
+    // Validate country uniqueness within batch
+    if (batchCountries.includes(parsed.country)) {
+      logger.warn({ country: parsed.country, batchId, index }, 'Duplicate country in batch, retrying...');
+      // Could retry here, but for simplicity we skip
+      return null;
+    }
+
     const slides: SlideContent[] = parsed.slides || [
       { type: 'intro', text: parsed.headline },
       { type: 'fact', text: parsed.body },
-      { type: 'cta', text: 'Подпишись на DailyGlobeFacts!' },
+      { type: 'cta', text: 'Follow @DailyGlobeFacts for more!' },
     ];
 
     const tokenCount = completion.usage?.total_tokens || 0;
