@@ -2,12 +2,16 @@ import { config } from './config/index.js';
 import { logger } from './utils/logger.js';
 import { loadSettings } from './db/settings.js';
 import { bot } from './modules/telegram/bot.js';
+import { carouselService } from './modules/carousel/carousel.service.js';
 
 async function main() {
   logger.info('Starting DailyGlobeFacts...');
 
   await loadSettings();
   logger.info('Settings loaded');
+
+  await carouselService.ensureBucket();
+  logger.info('Storage bucket ready');
 
   bot.start({
     onStart: () => logger.info('Telegram bot started'),

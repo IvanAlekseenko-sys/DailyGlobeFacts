@@ -1,7 +1,8 @@
-import { Bot, Context } from 'grammy';
+import { Bot, Context, InputFile } from 'grammy';
 import { config } from '../../config/index.js';
 import { generateBatch } from '../generator/generator.service.js';
 import { contentService } from '../content/content.service.js';
+import { carouselService } from '../carousel/carousel.service.js';
 import { Post } from '../content/content.types.js';
 import { logger } from '../../utils/logger.js';
 import {
@@ -44,6 +45,8 @@ bot.command('start', (ctx) => {
     '/generate [count] — Генерация постов\n' +
     '/list — Список DRAFT постов\n' +
     '/list rendered — Готовые к публикации\n' +
+    '/preview <id> — Превью карусели\n' +
+    '/render <id> — Собрать карусель\n' +
     '/stats — Статистика\n' +
     '/categories — Баланс категорий\n' +
     '/cost — Расходы OpenAI\n' +
@@ -120,6 +123,59 @@ bot.command('list', async (ctx) => {
   ].join('\n');
 
   return ctx.reply(list);
+});
+
+bot.command('preview', async (ctx) => {
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match?.toString().trim();
+  if (!postId) return ctx.reply('Использование: /preview <post_id>');
+
+  await ctx.reply('Рендерю превью...');
+
+  try {
+    const buffers = await carouselService.renderPreview(postId);
+
+    for (let i = 0; i < buffers.length; i++) {
+      await ctx.replyWithPhoto(
+        new InputFile(buffers[i], `slide_${i + 1}.png`),
+        { caption: `Слайд ${i + 1}/${buffers.length}` }
+      );
+    }
+  } catch (error) {
+    logger.error({ error, postId }, 'Preview failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+bot.command('render', async (ctx) => {
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match?.toString().trim();
+  if (!postId) return ctx.reply('Использование: /render <post_id>');
+
+  await ctx.reply('Собираю карусель и загружаю в Storage...');
+
+  try {
+    const imageUrls = await carouselService.buildCarousel(postId);
+
+    const post = await contentService.getById(postId);
+    const summary = [
+      '✅ Карусель собрана!',
+      '',
+      `🌍 ${post?.headline}`,
+      `📁 ${post?.category}`,
+      `📊 Статус: rendered`,
+      '',
+      'Изображения:',
+      ...imageUrls.map((url, i) => `${i + 1}. ${url}`),
+    ].join('\n');
+
+    return ctx.reply(summary);
+  } catch (error) {
+    logger.error({ error, postId }, 'Render failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 });
 
 bot.command('stats', async (ctx) => {
