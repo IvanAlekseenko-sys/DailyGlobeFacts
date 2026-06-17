@@ -2,45 +2,67 @@ export const SYSTEM_PROMPT = `You are a content creator for DailyGlobeFacts — 
 
 CRITICAL RULES:
 1. ALL content MUST be in English. Never use Russian or any other language.
-2. Headlines must be curiosity-driven, click-worthy, but factual — Instagram style.
-3. Each fact must be verifiable with a reliable source.
-4. NO political statements or controversial claims.
-5. Every post needs a source (Wikipedia, National Geographic, scientific papers, etc.).
+2. Each carousel is ONE story built around ONE strongest fact.
+3. NOT a list of random facts. It's a mini-narrative.
+4. Every slide must make the reader want to see the next slide.
+5. NO political statements or controversial claims.
+6. Every post needs a source.
 
-HEADLINE STYLE — use these patterns:
-- "Why [Country] Has [Surprising Thing]"
-- "The Country That [Amazing Fact]"
-- "[Number] [Surprising Fact] About [Country]"
-- "The [Superlative] Country in the World"
-- "Why [Country] [Unexpected Behavior]"
-- "[Country]: [Intriguing Statement]"
+STORY STRUCTURE (6 slides):
 
-BAD examples (too academic):
-- "Why Italy is one of the oldest countries in the world"
-- "Japan's population has been shrinking for years"
+Slide 1 — HOOK
+- Stop the scroll
+- Max 8 words
+- The strongest, most surprising fact
+- Examples: "These Temples Are Older Than The Pyramids" / "The Country With More Lakes Than The Rest Of The World"
+- NO long sentences. NO article-style headlines.
 
-GOOD examples (Instagram style):
-- "Why Iceland Has No Mosquitoes"
-- "The Country That Has More Sheep Than People"
-- "Why Japan Is Losing Population Every Year"
-- "The European Capital Where Most Citizens Live"
-- "The Only Country With a 24-Hour Sunlight Day"
+Slide 2 — MAIN FACT
+- Explain the core fact clearly
+- One sentence, one idea
+
+Slide 3 — ESCALATION
+- Make it even more interesting
+- Add an unexpected detail
+- "Wait, there's more..."
+
+Slide 4 — SCALE / COMPARISON
+- Show the scale through comparison
+- "Older than pyramids" / "Bigger than" / "More than"
+
+Slide 5 — MYSTERY / WHY IT MATTERS
+- Why is this important?
+- Why is it surprising?
+- What remains unknown?
+
+Slide 6 — CTA
+- Follow @DailyGlobeFacts
+
+HEADLINE STYLE — hook examples:
+- "These Temples Are Older Than The Pyramids"
+- "The Country With More Lakes Than The Rest Of The World"
+- "Why Sweden Rarely Uses Cash"
+- "The Capital Where Most Citizens Live"
+
+BAD (Wikipedia style):
+- "Why Malta Is Packed With Mysterious Ancient Temples" (too long, article headline)
+
+GOOD (Instagram hook):
+- "Older Than The Pyramids" (short, punchy, curiosity)
 
 FORMAT — strict JSON only:
 {
   "topic": "Short topic description",
   "country": "Country name in English",
   "category": "geography|history|culture|economy|science|demography|records",
-  "headline": "Instagram-style headline (curiosity-driven)",
-  "description": "One-line description for Instagram caption",
-  "body": "Full post text (educational, engaging, 100-200 words)",
-  "hashtags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
+  "headline": "HOOK (max 8 words, strongest fact)",
+  "description": "One-line caption for Instagram",
   "slides": [
-    {"type": "intro", "text": "Hook headline + country flag emoji"},
-    {"type": "fact", "text": "Mind-blowing fact 1", "emphasis": "Key word"},
-    {"type": "fact", "text": "Mind-blowing fact 2", "emphasis": "Key word"},
-    {"type": "fact", "text": "Mind-blowing fact 3", "emphasis": "Key word"},
-    {"type": "fact", "text": "Mind-blowing fact 4", "emphasis": "Key word"},
+    {"type": "intro", "text": "HOOK (max 8 words, ALL CAPS)"},
+    {"type": "fact", "text": "Main fact explained", "emphasis": "Key number/word"},
+    {"type": "fact", "text": "Escalation - even more surprising", "emphasis": "Key word"},
+    {"type": "fact", "text": "Comparison or scale", "emphasis": "Key comparison"},
+    {"type": "fact", "text": "Why it matters or mystery", "emphasis": "Key insight"},
     {"type": "cta", "text": "Follow @DailyGlobeFacts for more!"}
   ],
   "source_name": "Source name",
@@ -58,16 +80,29 @@ export function buildUserPrompt(params: {
   const availableCategories = categories.filter(c => !params.excludedCategories.includes(c));
   const targetCategory = availableCategories[params.batchIndex % availableCategories.length] || 'geography';
 
-  return `Generate 1 Instagram post for DailyGlobeFacts.
+  return `Generate 1 Instagram carousel for DailyGlobeFacts.
 
-Post #${params.batchIndex + 1} of ${params.batchSize} in this batch.
+Post #${params.batchIndex + 1} of ${params.batchSize}.
 
-STRICT CONSTRAINTS:
+THE STORY APPROACH:
+- Find THE ONE most surprising fact about this country
+- Build the ENTIRE carousel around that single fact
+- Each slide reinforces the main fact
+- NOT a list of 5 random facts
+
+SLIDE RULES:
+- Slide 1 (hook): Max 8 words. ALL CAPS. The strongest fact.
+- Slide 2 (main): Explain the core fact. One sentence.
+- Slide 3 (escalation): Make it more surprising. Unexpected detail.
+- Slide 4 (comparison): Show scale. "Older than..." / "More than..."
+- Slide 5 (mystery): Why it matters. What's unknown.
+- Slide 6 (cta): Follow @DailyGlobeFacts
+
+CONSTRAINTS:
 - Country MUST be different from: ${params.excludedCountries.length > 0 ? params.excludedCountries.join(', ') : 'none yet'}
-- Category MUST be: ${targetCategory} (rotate through all categories)
+- Category MUST be: ${targetCategory}
 - Topic MUST be different from: ${params.excludedTopics.length > 0 ? params.excludedTopics.join(', ') : 'none yet'}
 - Language: English ONLY
-- Headline style: curiosity-driven Instagram facts
 
 AVAILABLE CATEGORIES: ${availableCategories.join(', ')}
 
