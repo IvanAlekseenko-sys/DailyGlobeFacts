@@ -16,7 +16,7 @@ export class CarouselService {
 
     for (let i = 0; i < post.slides.length; i++) {
       const slide = post.slides[i];
-      const buffer = renderSlide(slide, post.category, i + 1, post.slides.length);
+      const buffer = await renderSlide(slide, post.category, i + 1, post.slides.length);
 
       const fileName = `${post.batch_id}/${postId}_slide_${i + 1}.png`;
       const url = await this.uploadToStorage(fileName, buffer);
@@ -38,7 +38,7 @@ export class CarouselService {
     const buffers: Buffer[] = [];
     for (let i = 0; i < post.slides.length; i++) {
       const slide = post.slides[i];
-      const buffer = renderSlide(slide, post.category, i + 1, post.slides.length);
+      const buffer = await renderSlide(slide, post.category, i + 1, post.slides.length);
       buffers.push(buffer);
     }
 
