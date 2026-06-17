@@ -170,7 +170,7 @@ async function generateSingle(
       category: (parsed.category as any) || 'other',
       headline: parsed.headline,
       description: parsed.description,
-      body: parsed.body,
+      body: parsed.description || parsed.body || '',
       hashtags: parsed.hashtags || [],
       slides,
       source_name: parsed.source_name,
