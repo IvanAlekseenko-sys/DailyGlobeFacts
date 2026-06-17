@@ -14,6 +14,11 @@
                     │   Renderer   │
                     │ (node-canvas)│
                     └──────────────┘
+                           │
+                    ┌──────▼───────┐
+                    │   Railway    │
+                    │  (24/7)      │
+                    └──────────────┘
 ```
 
 ## Data Flow
@@ -31,7 +36,7 @@ generateBatch(5):
   - Query published countries for dedup
   - Query category balance for rotation
   - For each post (parallel):
-    - Build prompt with exclusions
+    - Build prompt with exclusions + story approach
     - Call OpenAI API (GPT-5.4-mini)
     - Parse JSON response
     - Save to Supabase (status: draft)
@@ -41,14 +46,14 @@ generateBatch(5):
 Bot sends summary + post details to Telegram
 ```
 
-### 2. Moderation
+### 2. Moderation & Rendering
 
 ```
 User: /preview <post_id>
        ↓
 carouselService.renderPreview(postId)
   - Read slides from Supabase
-  - Render each slide with node-canvas
+  - Render each slide with node-canvas + template
   - Return Buffer[]
        ↓
 Bot sends images to Telegram
@@ -57,7 +62,7 @@ User: /approve <post_id> OR /render <post_id>
        ↓
 contentService.approve(id) → status: draft → approved
 carouselService.buildCarousel(postId):
-  - Render all slides
+  - Render all slides using template background
   - Upload to Supabase Storage
   - Update image_urls in post
   - status: approved → rendered
@@ -66,10 +71,6 @@ carouselService.buildCarousel(postId):
 ### 3. Publishing (planned)
 
 ```
-Cron job (12:00 daily)
-       ↓
-Query posts: status=rendered, scheduled_at <= now()
-       ↓
 Instagram Graph API:
   - createMediaContainer (each slide)
   - createCarouselContainer
@@ -78,6 +79,32 @@ Instagram Graph API:
 status: rendered → scheduled → published
 ```
 
+## Story Approach
+
+Each carousel is ONE story around ONE strongest fact:
+
+```
+Slide 1 — HOOK (max 8 words, ALL CAPS)
+   ↓
+Slide 2 — MAIN FACT (explain the core fact)
+   ↓
+Slide 3 — ESCALATION (make it even more interesting)
+   ↓
+Slide 4 — COMPARISON (show scale)
+   ↓
+Slide 5 — MYSTERY (why it matters)
+   ↓
+Slide 6 — CTA (Follow @DailyGlobeFacts)
+```
+
+## Template Design
+
+- **Background:** Dark navy with world map silhouette
+- **Branding:** Top-left corner (globe icon + DAILYGLOBEFACTS)
+- **CTA:** Bottom — "SWIPE FOR MORE →"
+- **Safe zones:** 160px top, 180px bottom, 80px sides
+- **Dimensions:** 1080x1350 pixels
+
 ## Modules
 
 ### `config/`
@@ -85,50 +112,45 @@ status: rendered → scheduled → published
 - `redis.ts` — Redis connection options for BullMQ
 
 ### `db/`
-- `supabase.ts` — Supabase client with service role key
-- `settings.ts` — Settings cache, helpers for model, budget, cost calculation
-- `migrations/` — SQL files for database schema
+- `supabase.ts` — Supabase client with secret key
+- `settings.ts` — Settings cache, model/budget/cost helpers
 
 ### `modules/content/`
-- `content.types.ts` — TypeScript interfaces for Post, SlideContent, etc.
-- `content.service.ts` — CRUD operations, status transitions, statistics
+- `content.types.ts` — TypeScript interfaces
+- `content.service.ts` — CRUD, status transitions, statistics
 
 ### `modules/generator/`
-- `prompts.ts` — System prompt + user prompt builder
-- `generator.service.ts` — OpenAI API calls, batch generation, budget check
+- `prompts.ts` — System + user prompts (story approach)
+- `generator.service.ts` — OpenAI API calls, batch generation
 
 ### `modules/carousel/`
-- `renderer.ts` — Canvas rendering for intro/fact/cta slides
+- `renderer.ts` — Canvas rendering with template background
 - `carousel.service.ts` — Build carousel, upload to Storage
 
 ### `modules/telegram/`
 - `bot.ts` — Grammy bot with all commands
 
-## Cron Jobs
+## Deployment
 
-| Time | Job | Description |
-|------|-----|-------------|
-| 00:00 | generate-batch | Generate daily posts |
-| 12:00 | publish-ready | Publish rendered posts |
+### Railway (Production)
 
-## Queues (BullMQ)
+- **URL:** https://respectful-happiness.up.railway.app
+- **Service:** DailyGlobeFacts
+- **Status:** Online, 24/7
 
-Queues are optional. If `REDIS_URL` is empty, jobs execute directly.
+### Local Development
 
-```typescript
-// src/queues/index.ts
-export const generateQueue = createQueue('generate');
-export const carouselQueue = createQueue('carousel');
-export const publishQueue = createQueue('publish');
+```bash
+npm run dev  # Development with hot reload
 ```
 
-## Storage
+### Scheduled Task (Windows)
 
-Supabase Storage bucket: `ig-carousel`
-
-- Public access enabled
-- Files stored as: `{batch_id}/{post_id}_slide_{n}.png`
-- Images: 1080x1080 PNG
+```powershell
+# Bot runs as Windows Scheduled Task
+Start-ScheduledTask -TaskName "DailyGlobeFactsBot"
+Stop-ScheduledTask -TaskName "DailyGlobeFactsBot"
+```
 
 ## Post Lifecycle
 
@@ -143,7 +165,7 @@ DRAFT → APPROVED → RENDERED → SCHEDULED → PUBLISHED
 | Status | Description |
 |--------|-------------|
 | `draft` | Generated, awaiting moderation |
-| `approved` | Approved by user, ready for rendering |
+| `approved` | Approved, ready for rendering |
 | `rejected` | Rejected by user |
 | `rendered` | Carousel images built and uploaded |
 | `scheduled` | Scheduled for publication |

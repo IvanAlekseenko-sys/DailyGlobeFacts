@@ -4,13 +4,14 @@ Instagram auto-posting system for educational content about amazing facts from a
 
 ## Features
 
-- **AI-powered content generation** — GPT-5.4-mini generates facts about countries, geography, history, culture, economy, science, demographics
-- **Batch generation** — Generate 1-20 posts at once with diversity control
-- **Telegram moderation** — Review, approve, reject posts via Telegram bot
-- **Carousel rendering** — Automatic 1080x1080 carousel image generation using node-canvas
-- **Budget control** — Daily/monthly spending limits for OpenAI API
-- **Supabase Storage** — Carousel images stored in cloud storage
-- **Deduplication** — Unique countries and categories per batch
+- **AI-powered content generation** — GPT-5.4-mini generates story-based carousels
+- **Story approach** — each carousel is ONE story around ONE strongest fact
+- **Template-based design** — consistent visual style using your template
+- **Telegram moderation** — review, approve, reject posts via Telegram bot
+- **Carousel rendering** — automatic 1080x1350 image generation using node-canvas
+- **Budget control** — daily/monthly spending limits for OpenAI API
+- **Supabase Storage** — carousel images stored in cloud storage
+- **Deduplication** — unique countries and categories per batch
 
 ## Tech Stack
 
@@ -21,6 +22,7 @@ Instagram auto-posting system for educational content about amazing facts from a
 - **Telegram:** grammy
 - **Rendering:** node-canvas
 - **Queues:** BullMQ + Redis (optional)
+- **Deployment:** Railway
 - **Logging:** pino
 
 ## Quick Start
@@ -39,38 +41,28 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` with your credentials:
-
-```env
-# OpenAI
-OPENAI_API_KEY=sk-...
-
-# Supabase
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_PUBLISHABLE_KEY=...
-SUPABASE_SECRET_KEY=...
-
-# Telegram
-TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
-TELEGRAM_CHAT_ID=123456789
-TELEGRAM_ALLOWED_USERS=your_user_id
-```
+Edit `.env` with your credentials (see .env.example for all variables).
 
 ### 3. Setup database
 
-Open Supabase SQL Editor and run:
+Open Supabase SQL Editor and run migrations in order:
+1. `src/db/migrations/001_initial.sql`
+2. `src/db/migrations/002_rls_fix.sql`
+3. `src/db/migrations/003_budget_settings.sql`
+4. `src/db/migrations/004_diversity_settings.sql`
 
-```sql
--- src/db/migrations/001_initial.sql
--- src/db/migrations/002_rls_fix.sql
--- src/db/migrations/003_budget_settings.sql
--- src/db/migrations/004_diversity_settings.sql
-```
-
-### 4. Run
+### 4. Run locally
 
 ```bash
 npm run dev
+```
+
+### 5. Deploy to Railway
+
+```bash
+railway login
+railway init
+railway variables set OPENAI_API_KEY=... SUPABASE_URL=... (etc)
 ```
 
 ## Telegram Commands
@@ -87,6 +79,17 @@ npm run dev
 | `/categories` | Show category balance |
 | `/cost` | Show OpenAI expenses |
 | `/budget` | Show budget limits |
+
+## Content Structure
+
+Each carousel follows a **story approach** (6 slides):
+
+1. **Hook** — Stop the scroll (max 8 words, ALL CAPS)
+2. **Main Fact** — Explain the core fact
+3. **Escalation** — Make it even more interesting
+4. **Comparison** — Show scale through comparison
+5. **Mystery** — Why it matters or what's unknown
+6. **CTA** — Follow @DailyGlobeFacts
 
 ## Project Structure
 
@@ -108,6 +111,8 @@ DailyGlobeFacts/
 │   │   └── telegram/               # Bot commands
 │   └── utils/
 │       └── logger.ts               # Pino logger
+├── assets/
+│   └── templates/                  # Background template
 ├── docker/
 │   └── Dockerfile
 ├── docs/                           # Documentation

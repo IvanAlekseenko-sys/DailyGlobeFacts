@@ -1,123 +1,96 @@
 # AI Context
 
-## Project Mission
+## Mission
 
-**DailyGlobeFacts** — образовательный Instagram-аккаунт с интересными фактами о странах мира.
+DailyGlobeFacts is an educational Instagram account sharing amazing facts about countries around the world. The goal is to educate and inspire curiosity through **story-based carousels**.
 
-**Цель:** Долгосрочный архив публикаций с достоверными фактами, проверяемыми источниками.
+## Story Approach
 
-## Target Audience
+**Each carousel is ONE story around ONE strongest fact.**
 
-- Любители географии и путешествий
-- Студенты и преподаватели
-- Любопытные люди 18-45 лет
-- Англоязычная аудитория
+NOT a list of random facts. A mini-narrative that makes people want to swipe.
 
-## Content Format
+### Slide Structure
 
-### Instagram Carousel (5-7 слайдов)
+| Slide | Purpose | Rules |
+|-------|---------|-------|
+| 1. Hook | Stop the scroll | Max 8 words, ALL CAPS, curiosity-driven |
+| 2. Main Fact | Explain the core fact | One sentence, one idea |
+| 3. Escalation | Make it more interesting | Unexpected detail |
+| 4. Comparison | Show scale | "Older than..." / "More than..." |
+| 5. Mystery | Why it matters | What's unknown |
+| 6. CTA | Follow @DailyGlobeFacts | — |
 
-1. **Intro** — Заголовок + 🌍 эмодзи
-2. **Fact 1-4** — Удивительные факты с ключевыми словами
-3. **CTA** — "Follow @DailyGlobeFacts for more!"
+### Hook Examples
 
-### Размеры
+**Good:**
+- "OLDER THAN THE PYRAMIDS"
+- "WORLD'S LONGEST COASTLINE"
+- "WHY SWEDEN BARELY USES CASH"
 
-- 1080 x 1080 пикселей (квадрат)
-- PNG формат
-- Градиентные фоны по категориям
+**Bad (too academic):**
+- "Why Malta Is Packed With Mysterious Ancient Temples"
 
 ## Categories
 
-| Категория | Описание | Примеры |
-|-----------|----------|---------|
-| `geography` | География, ландшафты | Озёра, горы, острова |
-| `history` | История, цивилизации | Империи, изобретения |
-| `culture` | Культура, традиции | Фестивали, еда, языки |
-| `economy` | Экономика, промышленность | ВВП, торговля |
-| `science` | Наука, открытия | Космос, биология |
-| `demography` | Демография, население | Старение, миграция |
-| `records` | Рекорды, суперлативы | Крупнейший, древнейший |
+| Category | Description |
+|----------|-------------|
+| `geography` | Physical geography, landscapes |
+| `history` | Historical events, ancient civilizations |
+| `culture` | Traditions, customs, arts |
+| `economy` | Economic facts, industries |
+| `science` | Scientific discoveries |
+| `demography` | Population, demographics |
+| `records` | World records, superlatives |
 
-## Content Style
+## Template Design
 
-### Заголовки (Instagram-style)
+- **Background:** Dark navy with world map silhouette
+- **Branding:** Top-left (globe + DAILYGLOBEFACTS)
+- **CTA:** Bottom — "SWIPE FOR MORE →"
+- **Dimensions:** 1080x1350 pixels
 
-**Хорошо:**
-- "Why Iceland Has No Mosquitoes"
-- "The Country That Has More Sheep Than People"
-- "Why Japan Is Losing Population Every Year"
+## Content Rules
 
-**Плохо (слишком академически):**
-- "Why Italy is one of the oldest countries in the world"
-
-### Тон
-
-- Любопытный, цепляющий
-- Образовательный, но увлекательный
-- Без политических заявлений
-- Без спорных утверждений
-
-## Generation Rules
-
-1. **Только английский** — весь контент на английском
-2. **Уникальность** — уникальная страна и категория в батче
-3. **Источники** — каждый факт с источником
-4. **Проверяемость** — только верифицируемые факты
+1. **English only** — all content in English
+2. **One story per carousel** — not 5 random facts
+3. **Curiosity-driven** — make people want to swipe
+4. **Verified facts** — cite sources
+5. **No politics** — avoid controversial claims
 
 ## Model Configuration
 
 ### Default: GPT-5.4-mini
 
-Модель хранится в таблице `settings`, не захардкожена:
+Stored in `settings` table, not hardcoded:
 
 ```sql
--- Смена модели без деплоя
+-- Change model without deploy
 UPDATE settings SET value = '"gpt-5.4"' WHERE key = 'openai_model';
 ```
 
 ### Budget Control
 
-| Настройка | Значение | Описание |
-|-----------|----------|----------|
-| `daily_budget_usd` | $0.20 | Дневной лимит |
-| `monthly_budget_usd` | $5.00 | Месячный лимит |
-| `budget_alert_threshold_percent` | 80% | Порог уведомления |
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `daily_budget_usd` | $0.20 | Daily limit |
+| `monthly_budget_usd` | $5.00 | Monthly limit |
 
 ## Key Files
 
-| Файл | Назначение |
-|------|-----------|
-| `src/modules/generator/prompts.ts` | Промпты для OpenAI |
-| `src/modules/generator/generator.service.ts` | Вызовы OpenAI API |
-| `src/db/settings.ts` | Конфигурация модели, бюджет, стоимость |
-| `src/modules/content/content.types.ts` | TypeScript интерфейсы |
-| `src/modules/telegram/bot.ts` | Telegram бот команды |
-| `src/modules/carousel/renderer.ts` | Canvas рендеринг |
+| File | Purpose |
+|------|---------|
+| `src/modules/generator/prompts.ts` | Story-based prompts |
+| `src/modules/generator/generator.service.ts` | OpenAI calls |
+| `src/modules/carousel/renderer.ts` | Template rendering |
+| `src/db/settings.ts` | Model, budget, costs |
 
-## Architecture Decisions
+## Post Statuses
 
-1. **Supabase new key system** — Используем Publishable/Secret ключи вместо anon/service_role
-2. **Settings table** — Конфигурация в БД, не в коде (модель, бюджет, настройки)
-3. **Soft delete** — Посты не удаляются, а помечаются как deleted
-4. **Batch generation** — Параллельная генерация с дедупликацией
-5. **Canvas для рендеринга** — Быстрее Puppeteer, без браузера
-6. **grammy для Telegram** — Современный, типизированный
-
-## How to Continue Development
-
-1. **Начни с README.md** — обзор проекта
-2. **Читай ARCHITECTURE.md** — понимание системы
-3. **Проверь ROADMAP.md** — что осталось сделать
-4. **Смотри src/** — актуальный код
-5. **Тестируй через Telegram** — основной интерфейс
-
-## Current State (June 2026)
-
-- ✅ Генерация контента работает
-- ✅ Telegram бот работает
-- ✅ Рендеринг каруселей работает
-- ✅ Budget control работает
-- ⏳ Instagram интеграция (не начата)
-- ⏳ Cron задачи (не начаты)
-- ⏳ Очереди (optional, не начаты)
+```
+DRAFT → APPROVED → RENDERED → SCHEDULED → PUBLISHED
+  │        │
+  │        └→ REJECTED
+  │
+  └→ FAILED
+```
