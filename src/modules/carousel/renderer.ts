@@ -1,10 +1,25 @@
-import { createCanvas, loadImage, CanvasRenderingContext2D } from 'canvas';
+import { createCanvas, loadImage, CanvasRenderingContext2D, registerFont } from 'canvas';
 import { SlideContent } from '../content/content.types.js';
 import * as fs from 'fs';
 import * as path from 'path';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
+
+// Register fonts that support more characters
+try {
+  const fontDir = path.join(process.cwd(), 'assets', 'fonts');
+  if (fs.existsSync(fontDir)) {
+    const fonts = fs.readdirSync(fontDir).filter(f => f.endsWith('.ttf'));
+    fonts.forEach(font => {
+      registerFont(path.join(fontDir, font), { family: 'DailyGlobe' });
+    });
+  }
+} catch (e) {
+  // Font registration failed, will use fallback
+}
+
+const FONT_FAMILY = 'Arial, Helvetica, sans-serif';
 
 let bgTemplate: ReturnType<typeof loadImage> | null = null;
 
@@ -61,7 +76,7 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
   ctx.lineTo(BRANDING.x + 32, BRANDING.y);
   ctx.stroke();
 
-  ctx.font = '18px Arial';
+  ctx.font = `18px ${FONT_FAMILY}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
   ctx.textAlign = 'left';
   ctx.fillText('DAILYGLOBEFACTS', BRANDING.x + 44, BRANDING.y + 6);
@@ -69,16 +84,17 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
 
 function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
   // Remove emoji and special chars that node-canvas can't render
-  const cleanText = text.replace(/[^\w\s]/g, '').trim();
+  // Keep apostrophes and common punctuation
+  const cleanText = text.replace(/[\u{1F600}-\u{1F9FF}]/gu, '').replace(/[^\w\s']/g, '').trim();
 
   // Auto-size headline to fit
   const maxWidth = SAFE_RIGHT - SAFE_LEFT;
   let fontSize = 80;
-  ctx.font = `bold ${fontSize}px Arial`;
+  ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
 
   while (ctx.measureText(cleanText.toUpperCase()).width > maxWidth && fontSize > 40) {
     fontSize -= 4;
-    ctx.font = `bold ${fontSize}px Arial`;
+    ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
   }
 
   // Split into lines if needed
@@ -110,44 +126,44 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
   });
 
   // Swipe hint
-  ctx.font = '24px Arial';
+  ctx.font = `24px ${FONT_FAMILY}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.fillText('SWIPE FOR MORE →', CENTER_X, CTA_Y);
 }
 
 function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined, index: number): void {
   // Fact text
-  ctx.font = '44px Arial';
+  ctx.font = `44px ${FONT_FAMILY}`;
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   wrapText(ctx, text, CENTER_X, CENTER_Y - 60, SAFE_RIGHT - SAFE_LEFT, 56);
 
   // Emphasis keyword
   if (emphasis) {
-    ctx.font = 'bold 64px Arial';
+    ctx.font = `bold 64px ${FONT_FAMILY}`;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(emphasis, CENTER_X, CENTER_Y + 100);
   }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D): void {
-  ctx.font = '72px Arial';
+  ctx.font = `72px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('❤️', CENTER_X, CENTER_Y - 100);
 
-  ctx.font = 'bold 48px Arial';
+  ctx.font = `bold 48px ${FONT_FAMILY}`;
   ctx.fillText('FOLLOW', CENTER_X, CENTER_Y);
-  ctx.font = 'bold 48px Arial';
+  ctx.font = `bold 48px ${FONT_FAMILY}`;
   ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, CENTER_Y + 60);
 
-  ctx.font = '28px Arial';
+  ctx.font = `28px ${FONT_FAMILY}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.fillText('FOR MORE AMAZING FACTS', CENTER_X, CENTER_Y + 120);
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number): void {
-  ctx.font = '20px Arial';
+  ctx.font = `20px ${FONT_FAMILY}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
   ctx.textAlign = 'right';
   ctx.fillText(`${current} / ${total}`, WIDTH - 60, HEIGHT - 40);
