@@ -21,6 +21,11 @@ function isAdmin(ctx: Context): boolean {
   return userId ? config.telegram.allowedUsers.includes(userId) : false;
 }
 
+function extractUuid(input: string): string {
+  // Strip "ID: " prefix and any surrounding whitespace
+  return input.replace(/^ID:\s*/i, '').trim();
+}
+
 function formatPost(post: Post): string {
   const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
   return [
@@ -128,7 +133,7 @@ bot.command('list', async (ctx) => {
 bot.command('preview', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
-  const postId = ctx.match?.toString().trim();
+  const postId = extractUuid(ctx.match?.toString() || '');
   if (!postId) return ctx.reply('Использование: /preview <post_id>');
 
   await ctx.reply('Рендерю превью...');
@@ -151,7 +156,7 @@ bot.command('preview', async (ctx) => {
 bot.command('render', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
-  const postId = ctx.match?.toString().trim();
+  const postId = extractUuid(ctx.match?.toString() || '');
   if (!postId) return ctx.reply('Использование: /render <post_id>');
 
   await ctx.reply('Собираю карусель и загружаю в Storage...');
