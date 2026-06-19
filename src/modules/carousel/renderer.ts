@@ -6,20 +6,22 @@ import * as path from 'path';
 const WIDTH = 1080;
 const HEIGHT = 1350;
 
-// Register fonts that support more characters
-try {
-  const fontDir = path.join(process.cwd(), 'assets', 'fonts');
-  if (fs.existsSync(fontDir)) {
-    const fonts = fs.readdirSync(fontDir).filter(f => f.endsWith('.ttf'));
-    fonts.forEach(font => {
-      registerFont(path.join(fontDir, font), { family: 'DailyGlobe' });
-    });
-  }
-} catch (e) {
-  // Font registration failed, will use fallback
-}
+// Register bundled fonts
+const fontsDir = path.join(process.cwd(), 'assets', 'fonts');
+registerFont(path.join(fontsDir, 'Montserrat-ExtraBold.ttf'), { family: 'Montserrat', weight: '800' });
+registerFont(path.join(fontsDir, 'Montserrat-Bold.ttf'), { family: 'Montserrat', weight: '700' });
+registerFont(path.join(fontsDir, 'Montserrat-Regular.ttf'), { family: 'Montserrat', weight: '400' });
 
-const FONT_FAMILY = 'Arial, Helvetica, sans-serif';
+const HEADING = '800 72px Montserrat, Arial, sans-serif';
+const HEADING_SMALL = '800 56px Montserrat, Arial, sans-serif';
+const BODY = '400 44px Montserrat, Arial, sans-serif';
+const BODY_SMALL = '400 28px Montserrat, Arial, sans-serif';
+const EMPHASIS = '700 64px Montserrat, Arial, sans-serif';
+const BRAND = '700 18px Montserrat, Arial, sans-serif';
+const COUNTER = '400 20px Montserrat, Arial, sans-serif';
+const CTA_HEART = '400 72px Montserrat, Arial, sans-serif';
+const CTA_TEXT = '700 48px Montserrat, Arial, sans-serif';
+const CTA_SUB = '400 28px Montserrat, Arial, sans-serif';
 
 let bgTemplate: ReturnType<typeof loadImage> | null = null;
 
@@ -35,8 +37,6 @@ const BRANDING = { x: 60, y: 80 };
 const CTA_Y = HEIGHT - 100;
 const SAFE_LEFT = 80;
 const SAFE_RIGHT = WIDTH - 80;
-const SAFE_TOP = 160;
-const SAFE_BOTTOM = HEIGHT - 180;
 const CENTER_X = WIDTH / 2;
 const CENTER_Y = HEIGHT / 2;
 
@@ -76,29 +76,29 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
   ctx.lineTo(BRANDING.x + 32, BRANDING.y);
   ctx.stroke();
 
-  ctx.font = `18px ${FONT_FAMILY}`;
+  ctx.font = BRAND;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
   ctx.textAlign = 'left';
   ctx.fillText('DAILYGLOBEFACTS', BRANDING.x + 44, BRANDING.y + 6);
 }
 
 function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
-  // Remove emoji and special chars that node-canvas can't render
-  // Keep apostrophes and common punctuation
-  const cleanText = text.replace(/[\u{1F600}-\u{1F9FF}]/gu, '').replace(/[^\w\s']/g, '').trim();
+  // Keep apostrophes, dashes, quotes — only strip emoji
+  const cleanText = text.replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
+  const upperText = cleanText.toUpperCase();
 
-  // Auto-size headline to fit
+  // Auto-size to fit
   const maxWidth = SAFE_RIGHT - SAFE_LEFT;
-  let fontSize = 80;
-  ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
+  let fontSize = 72;
+  ctx.font = `800 ${fontSize}px Montserrat, Arial, sans-serif`;
 
-  while (ctx.measureText(cleanText.toUpperCase()).width > maxWidth && fontSize > 40) {
+  while (ctx.measureText(upperText).width > maxWidth && fontSize > 36) {
     fontSize -= 4;
-    ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
+    ctx.font = `800 ${fontSize}px Montserrat, Arial, sans-serif`;
   }
 
-  // Split into lines if needed
-  const words = cleanText.toUpperCase().split(' ');
+  // Split into lines
+  const words = upperText.split(' ');
   const lines: string[] = [];
   let currentLine = '';
 
@@ -113,7 +113,6 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
   }
   if (currentLine) lines.push(currentLine);
 
-  // Draw lines centered
   const lineHeight = fontSize * 1.2;
   const totalHeight = lines.length * lineHeight;
   const startY = CENTER_Y - totalHeight / 2 + fontSize / 2;
@@ -125,45 +124,42 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
     ctx.fillText(line, CENTER_X, startY + i * lineHeight);
   });
 
-  // Swipe hint
-  ctx.font = `24px ${FONT_FAMILY}`;
+  ctx.font = BODY_SMALL;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-  ctx.fillText('SWIPE FOR MORE →', CENTER_X, CTA_Y);
+  ctx.textAlign = 'center';
+  ctx.fillText('SWIPE FOR MORE \u2192', CENTER_X, CTA_Y);
 }
 
 function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined, index: number): void {
-  // Fact text
-  ctx.font = `44px ${FONT_FAMILY}`;
+  ctx.font = BODY;
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   wrapText(ctx, text, CENTER_X, CENTER_Y - 60, SAFE_RIGHT - SAFE_LEFT, 56);
 
-  // Emphasis keyword
   if (emphasis) {
-    ctx.font = `bold 64px ${FONT_FAMILY}`;
+    ctx.font = EMPHASIS;
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(emphasis, CENTER_X, CENTER_Y + 100);
+    ctx.fillText(emphasis.toUpperCase(), CENTER_X, CENTER_Y + 100);
   }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D): void {
-  ctx.font = `72px ${FONT_FAMILY}`;
+  ctx.font = CTA_HEART;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('❤️', CENTER_X, CENTER_Y - 100);
+  ctx.fillText('\u2764\uFE0F', CENTER_X, CENTER_Y - 100);
 
-  ctx.font = `bold 48px ${FONT_FAMILY}`;
+  ctx.font = CTA_TEXT;
   ctx.fillText('FOLLOW', CENTER_X, CENTER_Y);
-  ctx.font = `bold 48px ${FONT_FAMILY}`;
   ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, CENTER_Y + 60);
 
-  ctx.font = `28px ${FONT_FAMILY}`;
+  ctx.font = CTA_SUB;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.fillText('FOR MORE AMAZING FACTS', CENTER_X, CENTER_Y + 120);
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number): void {
-  ctx.font = `20px ${FONT_FAMILY}`;
+  ctx.font = COUNTER;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
   ctx.textAlign = 'right';
   ctx.fillText(`${current} / ${total}`, WIDTH - 60, HEIGHT - 40);
