@@ -12,10 +12,10 @@ registerFont(path.join(fontsDir, 'Montserrat-ExtraBold.ttf'), { family: 'Montser
 registerFont(path.join(fontsDir, 'Montserrat-Bold.ttf'), { family: 'Montserrat', weight: '700' });
 registerFont(path.join(fontsDir, 'Montserrat-Regular.ttf'), { family: 'Montserrat', weight: '400' });
 
-// Layout zones (fixed grid)
+// Layout zones
 const ZONES = {
   branding: { top: 60, height: 40 },
-  content: { top: 200, bottom: 1150, height: 950 },
+  content: { top: 180, bottom: 1200, height: 1020 },
   slideCounter: { bottom: 60, height: 30 },
 };
 
@@ -27,9 +27,9 @@ const CENTER_X = WIDTH / 2;
 
 // Font definitions
 const FONTS = {
+  hero: (size: number) => `800 ${size}px Montserrat, Arial, sans-serif`,
+  support: (size: number) => `400 ${size}px Montserrat, Arial, sans-serif`,
   hook: (size: number) => `800 ${size}px Montserrat, Arial, sans-serif`,
-  body: (size: number) => `400 ${size}px Montserrat, Arial, sans-serif`,
-  emphasis: (size: number) => `700 ${size}px Montserrat, Arial, sans-serif`,
   brand: '700 18px Montserrat, Arial, sans-serif',
   counter: '400 20px Montserrat, Arial, sans-serif',
 };
@@ -43,16 +43,15 @@ async function getBgTemplate(): Promise<ReturnType<typeof loadImage>> {
   return bgTemplate;
 }
 
-// Text measurement helpers
-function measureText(ctx: CanvasRenderingContext2D, text: string, font: string): { width: number; height: number; lines: number } {
-  ctx.font = font;
+// Text wrapping helper
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
   let line = '';
 
   for (const word of words) {
     const testLine = line + word + ' ';
-    if (ctx.measureText(testLine).width > SAFE_WIDTH && line !== '') {
+    if (ctx.measureText(testLine).width > maxWidth && line !== '') {
       lines.push(line.trim());
       line = word + ' ';
     } else {
@@ -60,17 +59,7 @@ function measureText(ctx: CanvasRenderingContext2D, text: string, font: string):
     }
   }
   if (line.trim()) lines.push(line.trim());
-
-  const lineHeight = parseInt(font) * 1.3;
-  return {
-    width: Math.max(...lines.map(l => { ctx.font = font; return ctx.measureText(l).width; })),
-    height: lines.length * lineHeight,
-    lines: lines.length,
-  };
-}
-
-function checkOverlap(a: { top: number; bottom: number }, b: { top: number; bottom: number }): boolean {
-  return a.top < b.bottom && b.top < a.bottom;
+  return lines;
 }
 
 // Main render function
@@ -117,134 +106,126 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
 }
 
 function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
-  // Clean text - strip emoji, keep apostrophes and dashes
   const cleanText = text.replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
   const upperText = cleanText.toUpperCase();
 
-  // Find optimal font size that fits in content zone
+  // Find optimal font size
   let fontSize = 72;
-  let textMetrics = measureText(ctx, upperText, FONTS.hook(fontSize));
+  ctx.font = FONTS.hook(fontSize);
+  let lines = wrapText(ctx, upperText, SAFE_WIDTH);
+  let totalHeight = lines.length * fontSize * 1.2;
 
-  while (textMetrics.height > ZONES.content.height - 100 && fontSize > 36) {
+  while (totalHeight > ZONES.content.height - 100 && fontSize > 36) {
     fontSize -= 4;
-    textMetrics = measureText(ctx, upperText, FONTS.hook(fontSize));
+    ctx.font = FONTS.hook(fontSize);
+    lines = wrapText(ctx, upperText, SAFE_WIDTH);
+    totalHeight = lines.length * fontSize * 1.2;
   }
 
-  // Center vertically in content zone
+  // Center in content zone
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
-  const startY = contentCenter - textMetrics.height / 2 + fontSize * 0.4;
+  const startY = contentCenter - totalHeight / 2 + fontSize * 0.4;
 
   ctx.font = FONTS.hook(fontSize);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
 
-  // Draw lines
-  const words = upperText.split(' ');
-  let line = '';
   let y = startY;
-
-  for (const word of words) {
-    const testLine = line + word + ' ';
-    if (ctx.measureText(testLine).width > SAFE_WIDTH && line !== '') {
-      ctx.fillText(line.trim(), CENTER_X, y);
-      line = word + ' ';
-      y += fontSize * 1.3;
-    } else {
-      line = testLine;
-    }
+  for (const line of lines) {
+    ctx.fillText(line, CENTER_X, y);
+    y += fontSize * 1.2;
   }
-  ctx.fillText(line.trim(), CENTER_X, y);
 
-  // Swipe hint at bottom
-  ctx.font = FONTS.body(24);
+  // Swipe hint
+  ctx.font = FONTS.support(24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.textAlign = 'center';
   ctx.fillText('SWIPE FOR MORE \u2192', CENTER_X, HEIGHT - 100);
 }
 
 function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined): void {
-  // Calculate sizes for both blocks
-  const bodyFontSize = 42;
-  const bodyMetrics = measureText(ctx, text, FONTS.body(bodyFontSize));
+  // Hero text (emphasis) - large, bold, 2-5 words
+  const heroText = emphasis ? emphasis.toUpperCase().substring(0, 30) : text.toUpperCase().substring(0, 30);
+  let heroFontSize = 72;
+  ctx.font = FONTS.hero(heroFontSize);
+  let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
+  let heroHeight = heroLines.length * heroFontSize * 1.2;
 
-  // Truncate text if too long (max 3 lines)
-  let displayText = text;
-  let displayMetrics = bodyMetrics;
-  if (bodyMetrics.lines > 3) {
-    const words = text.split(' ');
-    const truncated = words.slice(0, 15).join(' ');
-    displayText = truncated + (words.length > 15 ? '...' : '');
-    displayMetrics = measureText(ctx, displayText, FONTS.body(bodyFontSize));
+  // Reduce if too long
+  while (heroHeight > 200 && heroFontSize > 40) {
+    heroFontSize -= 4;
+    ctx.font = FONTS.hero(heroFontSize);
+    heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
+    heroHeight = heroLines.length * heroFontSize * 1.2;
   }
 
-  // Calculate emphasis size and position
-  let emphasisText = '';
-  let emphasisFontSize = 56;
-  let emphasisMetrics = { height: 0, width: 0 };
+  // Support text - regular weight, 1-2 sentences
+  const supportText = emphasis ? text : '';
+  let supportFontSize = 36;
+  let supportLines: string[] = [];
+  let supportHeight = 0;
 
-  if (emphasis) {
-    emphasisText = emphasis.toUpperCase().substring(0, 30); // Limit length
-    emphasisFontSize = 56;
-    emphasisMetrics = measureText(ctx, emphasisText, FONTS.emphasis(emphasisFontSize));
+  if (supportText) {
+    ctx.font = FONTS.support(supportFontSize);
+    supportLines = wrapText(ctx, supportText, SAFE_WIDTH - 40);
+    supportHeight = supportLines.length * supportFontSize * 1.4;
 
-    // Reduce if emphasis is too long
-    while (emphasisMetrics.width > SAFE_WIDTH && emphasisFontSize > 32) {
-      emphasisFontSize -= 4;
-      emphasisMetrics = measureText(ctx, emphasisText, FONTS.emphasis(emphasisFontSize));
+    // Reduce if too long
+    while (supportLines.length > 3 && supportFontSize > 24) {
+      supportFontSize -= 2;
+      ctx.font = FONTS.support(supportFontSize);
+      supportLines = wrapText(ctx, supportText, SAFE_WIDTH - 40);
+      supportHeight = supportLines.length * supportFontSize * 1.4;
     }
   }
 
-  // Calculate total content height
-  const gap = emphasisText ? 40 : 0;
-  const totalHeight = displayMetrics.height + gap + emphasisMetrics.height;
-
-  // Position in content zone
+  // Calculate positions
+  const gap = supportText ? 50 : 0;
+  const totalHeight = heroHeight + gap + supportHeight;
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
-  let bodyY = contentCenter - totalHeight / 2 + displayMetrics.height * 0.4;
-  let emphasisY = bodyY + displayMetrics.height / 2 + gap + emphasisMetrics.height * 0.4;
 
-  // Check for overlap with slide counter zone
-  const counterZone = HEIGHT - ZONES.slideCounter.bottom - ZONES.slideCounter.height;
-  if (emphasisY + emphasisMetrics.height / 2 > counterZone - 20) {
-    const overlap = (emphasisY + emphasisMetrics.height / 2) - (counterZone - 20);
-    bodyY -= overlap;
-    emphasisY -= overlap;
-  }
+  // Position hero above center, support below
+  const heroY = contentCenter - totalHeight / 2 + heroHeight * 0.4;
+  const supportY = heroY + heroHeight / 2 + gap + supportFontSize * 0.4;
 
-  // Draw body text
-  ctx.font = FONTS.body(bodyFontSize);
+  // Draw hero text
+  ctx.font = FONTS.hero(heroFontSize);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
-  wrapText(ctx, displayText, CENTER_X, bodyY, SAFE_WIDTH, bodyFontSize * 1.3);
 
-  // Draw emphasis
-  if (emphasisText) {
-    ctx.font = FONTS.emphasis(emphasisFontSize);
-    ctx.fillStyle = '#FFFFFF';
+  let y = heroY - heroHeight / 2 + heroFontSize * 0.4;
+  for (const line of heroLines) {
+    ctx.fillText(line, CENTER_X, y);
+    y += heroFontSize * 1.2;
+  }
+
+  // Draw support text
+  if (supportText) {
+    ctx.font = FONTS.support(supportFontSize);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     ctx.textAlign = 'center';
-    ctx.fillText(emphasisText, CENTER_X, emphasisY);
+
+    y = supportY - supportHeight / 2 + supportFontSize * 0.4;
+    for (const line of supportLines) {
+      ctx.fillText(line, CENTER_X, y);
+      y += supportFontSize * 1.4;
+    }
   }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D): void {
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
 
-  // Heart
-  ctx.font = FONTS.body(72);
+  ctx.font = FONTS.support(72);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('\u2764\uFE0F', CENTER_X, contentCenter - 120);
 
-  // FOLLOW
-  ctx.font = FONTS.hook(48);
+  ctx.font = FONTS.hero(48);
   ctx.fillText('FOLLOW', CENTER_X, contentCenter);
-
-  // @DAILYGLOBEFACTS
-  ctx.font = FONTS.hook(48);
   ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, contentCenter + 65);
 
-  // Subtitle
-  ctx.font = FONTS.body(28);
+  ctx.font = FONTS.support(28);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.fillText('FOR MORE AMAZING FACTS', CENTER_X, contentCenter + 130);
 }
@@ -256,49 +237,10 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
   ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - ZONES.slideCounter.bottom);
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number): void {
-  const words = text.split(' ');
-  let line = '';
-
-  for (const word of words) {
-    const testLine = line + word + ' ';
-    if (ctx.measureText(testLine).width > maxWidth && line !== '') {
-      ctx.fillText(line.trim(), x, y);
-      line = word + ' ';
-      y += lineHeight;
-    } else {
-      line = testLine;
-    }
-  }
-  ctx.fillText(line.trim(), x, y);
-}
-
-// Validation function for prompts
+// Validation
 export function validateSlideContent(text: string, emphasis?: string): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
-
-  // Check text length
-  const words = text.split(' ');
-  if (words.length > 15) {
-    issues.push(`Text too long: ${words.length} words (max 15)`);
-  }
-
-  // Check line count (approximate)
-  const estimatedLines = Math.ceil(text.length / 40); // ~40 chars per line
-  if (estimatedLines > 3) {
-    issues.push(`Too many lines: ~${estimatedLines} (max 3)`);
-  }
-
-  // Check emphasis length
-  if (emphasis) {
-    const emphasisWords = emphasis.split(' ');
-    if (emphasisWords.length > 4) {
-      issues.push(`Emphasis too long: ${emphasisWords.length} words (max 4)`);
-    }
-    if (emphasis.length > 25) {
-      issues.push(`Emphasis too long: ${emphasis.length} chars (max 25)`);
-    }
-  }
-
+  if (text.split(' ').length > 20) issues.push('Text too long');
+  if (emphasis && emphasis.split(' ').length > 5) issues.push('Emphasis too long');
   return { valid: issues.length === 0, issues };
 }
