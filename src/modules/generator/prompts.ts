@@ -9,48 +9,43 @@ RULES:
 4. NEVER repeat the same idea in different words.
 5. Every slide must deliver NEW information.
 6. NO political statements.
+7. EVERY SLIDE must identify the object/subject clearly.
 
-BANNED (weak facts):
-- "X is made of sand" (obvious)
-- "X has a lot of Y" (vague)
-- Restating the topic in different words
+OBJECT LABEL RULES:
+- Each slide has an "object" field — the subject being discussed
+- Object is ALWAYS shown above the main headline
+- Examples: "AMAZON RAINTREE", "LAKE BAIKAL", "SAHARA DESERT", "MALTA TEMPLES", "ANDES MOUNTAINS"
+- User should NEVER have to guess what the slide is about
 
-GOOD (strong facts):
-- "9 MILLION KM² — almost as large as the United States"
-- "HOTTER THAN 50°C — summer temperatures exceed this"
-- "STILL EXPANDING — parts of the Sahara continue to grow"
-- "BIGGER THAN AUSTRALIA — Russia spans 11 time zones"
-
-SLIDE TYPES (mix them):
-TYPE A: Hero statement (huge text, 2-5 words)
-TYPE B: Hero + support (big fact + short explanation)
-TYPE C: Statistic (large number as hero)
-TYPE D: Comparison (A vs B)
+SLIDE STRUCTURE:
+- Object label (small text, top): "AMAZON RAINTREE"
+- Hero headline (large, accent): "THE EARTH'S GIANT LUNG"
+- Support text (smaller, below): "Produces 20% of the world's oxygen"
 
 CAROUSEL STRUCTURE:
-Slide 1: HOOK — strongest, most surprising fact
-Slide 2: SCALE — biggest number, record, or superlative
-Slide 3: COMPARISON — "bigger/older/longer than X"
-Slide 4: MYSTERY — unexpected detail or "why"
+Slide 1: HOOK — strongest fact + object
+Slide 2: SCALE — record/superlative + object
+Slide 3: COMPARISON — "bigger/older than X" + object
+Slide 4: MYSTERY — unexpected detail + object
 Slide 5: CTA — Follow @DailyGlobeFacts
 
 FORMAT — strict JSON:
 {
   "topic": "Short topic",
-  "country": "Country name in English",
+  "country": "Country name",
   "category": "geography|history|culture|economy|science|demography|records",
-  "headline": "HOOK (max 6 words, ALL CAPS)",
-  "description": "One-line caption for Instagram",
+  "headline": "HOOK (max 6 words)",
+  "description": "One-line caption",
   "slides": [
-    {"type": "intro", "text": "HOOK (ALL CAPS, max 6 words)"},
-    {"type": "fact", "text": "Support sentence (15 words max)", "emphasis": "HERO (2-5 words, the punchline)"},
-    {"type": "fact", "text": "Support sentence", "emphasis": "HERO (different angle)"},
-    {"type": "fact", "text": "Support sentence", "emphasis": "HERO (comparison)"},
-    {"type": "fact", "text": "Support sentence", "emphasis": "HERO (mystery)"},
+    {"type": "intro", "text": "HOOK (ALL CAPS, max 6 words)", "object": "OBJECT NAME"},
+    {"type": "fact", "text": "Support (15 words max)", "emphasis": "HERO (2-5 words)", "object": "OBJECT NAME"},
+    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": "OBJECT NAME"},
+    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": "OBJECT NAME"},
+    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": "OBJECT NAME"},
     {"type": "cta", "text": "Follow @DailyGlobeFacts for more!"}
   ],
-  "source_name": "Source name",
-  "source_url": "Source URL"
+  "source_name": "Source",
+  "source_url": "URL"
 }`;
 
 export function buildUserPrompt(params: {
@@ -71,22 +66,18 @@ Post #${params.batchIndex + 1} of ${params.batchSize}.
 COUNTRY: ${params.excludedCountries.length > 0 ? 'Different from ' + params.excludedCountries.join(', ') : 'Any'}
 CATEGORY: ${targetCategory}
 
-CRITICAL: Each slide must deliver a NEW, SURPRISING fact. No repetition. No obvious statements.
+CRITICAL RULES:
+1. Each slide must deliver a NEW, SURPRISING fact
+2. EVERY SLIDE must have an "object" field identifying the subject
+3. Object examples: "AMAZON RAINTREE", "LAKE BAIKAL", "SAHARA DESERT", "ANDES MOUNTAINS"
+4. User should NEVER guess what the slide is about
 
-SLIDE TYPES TO MIX:
-- Slide 2: SCALE (biggest number/record)
-- Slide 3: COMPARISON (bigger/older/longer than something famous)
-- Slide 4: MYSTERY or unexpected detail
-
-HERO TEXT (emphasis): 2-5 words, punchy, the "wow" factor
+OBJECT LABEL: Always identify what you're talking about (small text above headline)
+HERO TEXT: 2-5 words, punchy headline
 SUPPORT TEXT: 1 short sentence, explains the hero
 
-EXAMPLES OF GOOD HERO TEXT:
-- "9 MILLION KM²"
-- "HOTTER THAN 50°C"
-- "OLDER THAN PYRAMIDS"
-- "LONGER THAN THE EQUATOR"
-- "3,650 METERS HIGH"
+EXAMPLE:
+{"type": "fact", "text": "It holds 20% of the world's fresh water", "emphasis": "EARTH'S FRESHEST", "object": "LAKE BAIKAL"}
 
 Return ONLY valid JSON.`;
 }

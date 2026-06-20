@@ -290,11 +290,21 @@ export async function renderSlide(slide: SlideContent, category: string, slideIn
     drawCtaSlide(ctx, accent);
   } else {
     const slideType = detectSlideType(slide.text, slide.emphasis, slideIndex);
-    drawFactSlide(ctx, slide.text, slide.emphasis, accent, slideType, slideIndex);
+    drawFactSlide(ctx, slide.text, slide.emphasis, accent, slideType, slideIndex, slide.object);
   }
 
   drawSlideCounter(ctx, slideIndex, totalSlides);
   return canvas.toBuffer('image/png');
+}
+
+// Draw object label (small text above headline)
+function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: number, accent: string) {
+  ctx.font = font.label;
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'center';
+  ctx.globalAlpha = 0.9;
+  ctx.fillText(object.toUpperCase(), CENTER_X, y);
+  ctx.globalAlpha = 1;
 }
 
 // TYPE A: Hook — big headline + country highlight
@@ -327,7 +337,7 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string, accent: stri
 }
 
 // TYPE B: Stat — big number + support + visual indicator
-function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string, accent: string, index: number) {
+function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string, accent: string, index: number, object?: string) {
   const heroText = emphasis.toUpperCase().substring(0, 30);
   let heroSize = 88;
   ctx.font = font.hero(heroSize);
@@ -349,6 +359,11 @@ function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support:
   const total = heroH + 50 + supH;
   const startY = (HEIGHT - total) / 2;
 
+  // Object label
+  if (object) {
+    drawObjectLabel(ctx, object, startY - 10, accent);
+  }
+
   // Visual: scale indicator below hero
   const indicatorY = startY + heroSize * 0.35 + heroH + 20;
   drawScaleIndicator(ctx, SAFE_LEFT + 100, indicatorY, SAFE_WIDTH - 200, heroText, accent);
@@ -368,7 +383,7 @@ function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support:
 }
 
 // TYPE C: Split — hero left + support right + visual element
-function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number) {
+function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number, object?: string) {
   const heroText = emphasis.toUpperCase().substring(0, 25);
   let heroSize = 60;
   ctx.font = font.hero(heroSize);
@@ -389,6 +404,11 @@ function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: s
 
   const total = Math.max(heroH, supH);
   const startY = (HEIGHT - total) / 2;
+
+  // Object label
+  if (object) {
+    drawObjectLabel(ctx, object, startY - 10, accent);
+  }
 
   // Visual: number badge
   const badgeX = SAFE_LEFT + 60;
@@ -411,7 +431,7 @@ function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: s
 }
 
 // TYPE D: Comparison — centered + comparison line
-function drawComparisonSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number) {
+function drawComparisonSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number, object?: string) {
   const heroText = emphasis.toUpperCase().substring(0, 40);
   let heroSize = 64;
   ctx.font = font.hero(heroSize);
@@ -432,6 +452,11 @@ function drawComparisonSlide(ctx: CanvasRenderingContext2D, text: string, emphas
 
   const total = heroH + 40 + supH;
   const startY = (HEIGHT - total) / 2;
+
+  // Object label
+  if (object) {
+    drawObjectLabel(ctx, object, startY - 10, accent);
+  }
 
   // Visual: divider
   drawDivider(ctx, startY - 10, accent);
@@ -454,21 +479,21 @@ function drawComparisonSlide(ctx: CanvasRenderingContext2D, text: string, emphas
 }
 
 // Fact dispatcher
-function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined, accent: string, type: SlideType, index: number) {
+function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined, accent: string, type: SlideType, index: number, object?: string) {
   if (!emphasis) {
     drawHeroOnlySlide(ctx, text, accent);
     return;
   }
   switch (type) {
-    case 'stat': drawStatSlide(ctx, emphasis, text, accent, index); break;
-    case 'split': drawSplitSlide(ctx, text, emphasis, accent, index); break;
-    case 'comparison': drawComparisonSlide(ctx, text, emphasis, accent, index); break;
-    default: drawHeroPlusSupportSlide(ctx, text, emphasis, accent);
+    case 'stat': drawStatSlide(ctx, emphasis, text, accent, index, object); break;
+    case 'split': drawSplitSlide(ctx, text, emphasis, accent, index, object); break;
+    case 'comparison': drawComparisonSlide(ctx, text, emphasis, accent, index, object); break;
+    default: drawHeroPlusSupportSlide(ctx, text, emphasis, accent, object);
   }
 }
 
 // Hero + Support (default)
-function drawHeroPlusSupportSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string) {
+function drawHeroPlusSupportSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, object?: string) {
   const heroText = emphasis.toUpperCase().substring(0, 30);
   let heroSize = 72;
   ctx.font = font.hero(heroSize);
@@ -489,6 +514,11 @@ function drawHeroPlusSupportSlide(ctx: CanvasRenderingContext2D, text: string, e
 
   const total = heroH + 40 + supH;
   const startY = (HEIGHT - total) / 2;
+
+  // Object label
+  if (object) {
+    drawObjectLabel(ctx, object, startY - 10, accent);
+  }
 
   ctx.font = font.hero(heroSize);
   ctx.fillStyle = '#FFFFFF';

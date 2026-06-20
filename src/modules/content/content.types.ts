@@ -6,6 +6,7 @@ export interface SlideContent {
   type: 'intro' | 'fact' | 'cta';
   text: string;
   emphasis?: string;
+  object?: string;
 }
 
 export interface Post {
