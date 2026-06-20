@@ -12,11 +12,11 @@ registerFont(path.join(fontsDir, 'Montserrat-ExtraBold.ttf'), { family: 'Montser
 registerFont(path.join(fontsDir, 'Montserrat-Bold.ttf'), { family: 'Montserrat', weight: '700' });
 registerFont(path.join(fontsDir, 'Montserrat-Regular.ttf'), { family: 'Montserrat', weight: '400' });
 
-// Layout zones
+// Layout
 const ZONES = {
   branding: { top: 60, height: 40 },
   content: { top: 180, bottom: 1200, height: 1020 },
-  slideCounter: { bottom: 60, height: 30 },
+  slideCounter: { bottom: 60 },
 };
 
 const SAFE_MARGIN = 80;
@@ -24,6 +24,18 @@ const SAFE_LEFT = SAFE_MARGIN;
 const SAFE_RIGHT = WIDTH - SAFE_MARGIN;
 const SAFE_WIDTH = SAFE_RIGHT - SAFE_LEFT;
 const CENTER_X = WIDTH / 2;
+
+// Accent colors for different categories
+const ACCENT_COLORS: Record<string, string> = {
+  geography: '#4FC3F7',    // Light blue
+  history: '#FFB74D',      // Orange
+  culture: '#81C784',      // Green
+  economy: '#FFD54F',      // Yellow
+  science: '#CE93D8',      // Purple
+  demography: '#EF9A9A',   // Red
+  records: '#FF8A65',      // Deep orange
+  other: '#FFFFFF',        // White
+};
 
 // Font definitions
 const FONTS = {
@@ -43,12 +55,10 @@ async function getBgTemplate(): Promise<ReturnType<typeof loadImage>> {
   return bgTemplate;
 }
 
-// Text wrapping helper
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
   let line = '';
-
   for (const word of words) {
     const testLine = line + word + ' ';
     if (ctx.measureText(testLine).width > maxWidth && line !== '') {
@@ -62,7 +72,18 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines;
 }
 
-// Main render function
+// Determine slide type from content
+function getSlideType(emphasis: string | undefined): 'hero' | 'stat' | 'comparison' {
+  if (!emphasis) return 'hero';
+  if (/\d/.test(emphasis) && (emphasis.includes('KM') || emphasis.includes('°') || emphasis.includes('METER') || /\d+/.test(emphasis))) {
+    return 'stat';
+  }
+  if (emphasis.includes('THAN') || emphasis.includes('VS') || emphasis.includes('OLDER') || emphasis.includes('LONGER') || emphasis.includes('BIGGER')) {
+    return 'comparison';
+  }
+  return 'hero';
+}
+
 export async function renderSlide(slide: SlideContent, category: string, slideIndex: number, totalSlides: number): Promise<Buffer> {
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
@@ -72,16 +93,17 @@ export async function renderSlide(slide: SlideContent, category: string, slideIn
 
   drawBranding(ctx);
 
+  const accentColor = ACCENT_COLORS[category] || ACCENT_COLORS.other;
+
   if (slide.type === 'intro') {
-    drawHookSlide(ctx, slide.text);
+    drawHookSlide(ctx, slide.text, accentColor);
   } else if (slide.type === 'cta') {
-    drawCtaSlide(ctx);
+    drawCtaSlide(ctx, accentColor);
   } else {
-    drawFactSlide(ctx, slide.text, slide.emphasis);
+    drawFactSlide(ctx, slide.text, slide.emphasis, accentColor);
   }
 
   drawSlideCounter(ctx, slideIndex, totalSlides);
-
   return canvas.toBuffer('image/png');
 }
 
@@ -105,11 +127,10 @@ function drawBranding(ctx: CanvasRenderingContext2D): void {
   ctx.fillText('DAILYGLOBEFACTS', SAFE_LEFT + 44, ZONES.branding.top + 26);
 }
 
-function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
+function drawHookSlide(ctx: CanvasRenderingContext2D, text: string, accent: string): void {
   const cleanText = text.replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
   const upperText = cleanText.toUpperCase();
 
-  // Find optimal font size
   let fontSize = 72;
   ctx.font = FONTS.hook(fontSize);
   let lines = wrapText(ctx, upperText, SAFE_WIDTH);
@@ -122,7 +143,6 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
     totalHeight = lines.length * fontSize * 1.2;
   }
 
-  // Center in content zone
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
   const startY = contentCenter - totalHeight / 2 + fontSize * 0.4;
 
@@ -136,30 +156,28 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string): void {
     y += fontSize * 1.2;
   }
 
-  // Swipe hint
   ctx.font = FONTS.support(24);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
   ctx.textAlign = 'center';
   ctx.fillText('SWIPE FOR MORE \u2192', CENTER_X, HEIGHT - 100);
 }
 
-function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined): void {
-  // Hero text (emphasis) - large, bold, 2-5 words
-  const heroText = emphasis ? emphasis.toUpperCase().substring(0, 30) : text.toUpperCase().substring(0, 30);
+function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string | undefined, accent: string): void {
+  const heroText = emphasis ? emphasis.toUpperCase().substring(0, 35) : text.toUpperCase().substring(0, 35);
+  const slideType = getSlideType(emphasis);
+
   let heroFontSize = 72;
   ctx.font = FONTS.hero(heroFontSize);
   let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
   let heroHeight = heroLines.length * heroFontSize * 1.2;
 
-  // Reduce if too long
-  while (heroHeight > 200 && heroFontSize > 40) {
+  while (heroHeight > 250 && heroFontSize > 40) {
     heroFontSize -= 4;
     ctx.font = FONTS.hero(heroFontSize);
     heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
     heroHeight = heroLines.length * heroFontSize * 1.2;
   }
 
-  // Support text - regular weight, 1-2 sentences
   const supportText = emphasis ? text : '';
   let supportFontSize = 36;
   let supportLines: string[] = [];
@@ -170,7 +188,6 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: st
     supportLines = wrapText(ctx, supportText, SAFE_WIDTH - 40);
     supportHeight = supportLines.length * supportFontSize * 1.4;
 
-    // Reduce if too long
     while (supportLines.length > 3 && supportFontSize > 24) {
       supportFontSize -= 2;
       ctx.font = FONTS.support(supportFontSize);
@@ -179,18 +196,24 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: st
     }
   }
 
-  // Calculate positions
   const gap = supportText ? 50 : 0;
   const totalHeight = heroHeight + gap + supportHeight;
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
 
-  // Position hero above center, support below
-  const heroY = contentCenter - totalHeight / 2 + heroHeight * 0.4;
-  const supportY = heroY + heroHeight / 2 + gap + supportFontSize * 0.4;
+  let heroY = contentCenter - totalHeight / 2 + heroHeight * 0.4;
+  let supportY = heroY + heroHeight / 2 + gap + supportFontSize * 0.4;
 
-  // Draw hero text
+  // Draw accent bar for stat/comparison types
+  if (slideType === 'stat' || slideType === 'comparison') {
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.15;
+    ctx.fillRect(0, contentCenter - totalHeight / 2 - 20, WIDTH, totalHeight + 40);
+    ctx.globalAlpha = 1;
+  }
+
+  // Draw hero text with accent color for stats
   ctx.font = FONTS.hero(heroFontSize);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = slideType === 'stat' ? accent : '#FFFFFF';
   ctx.textAlign = 'center';
 
   let y = heroY - heroHeight / 2 + heroFontSize * 0.4;
@@ -202,7 +225,7 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: st
   // Draw support text
   if (supportText) {
     ctx.font = FONTS.support(supportFontSize);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.textAlign = 'center';
 
     y = supportY - supportHeight / 2 + supportFontSize * 0.4;
@@ -213,15 +236,16 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: st
   }
 }
 
-function drawCtaSlide(ctx: CanvasRenderingContext2D): void {
+function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string): void {
   const contentCenter = ZONES.content.top + ZONES.content.height / 2;
 
   ctx.font = FONTS.support(72);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = accent;
   ctx.fillText('\u2764\uFE0F', CENTER_X, contentCenter - 120);
 
   ctx.font = FONTS.hero(48);
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillText('FOLLOW', CENTER_X, contentCenter);
   ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, contentCenter + 65);
 
@@ -237,10 +261,43 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
   ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - ZONES.slideCounter.bottom);
 }
 
-// Validation
-export function validateSlideContent(text: string, emphasis?: string): { valid: boolean; issues: string[] } {
+// Quality validation
+export function validateCarouselQuality(slides: SlideContent[]): { score: number; issues: string[] } {
+  let score = 0;
   const issues: string[] = [];
-  if (text.split(' ').length > 20) issues.push('Text too long');
-  if (emphasis && emphasis.split(' ').length > 5) issues.push('Emphasis too long');
-  return { valid: issues.length === 0, issues };
+
+  // Check for variety in emphasis text
+  const emphases = slides.filter(s => s.type === 'fact').map(s => s.emphasis || '');
+  const uniqueEmphases = new Set(emphases);
+  if (uniqueEmphases.size < emphases.length * 0.8) {
+    issues.push('Too repetitive emphasis text');
+  } else {
+    score += 25;
+  }
+
+  // Check for numbers/statistics (wow factor)
+  const hasNumbers = slides.some(s => s.emphasis && /\d/.test(s.emphasis));
+  if (hasNumbers) {
+    score += 25;
+  } else {
+    issues.push('No statistics/numbers found');
+  }
+
+  // Check for comparisons
+  const hasComparison = slides.some(s => s.emphasis && /THAN|VS|OLDER|LONGER|BIGGER/i.test(s.emphasis));
+  if (hasComparison) {
+    score += 25;
+  } else {
+    issues.push('No comparisons found');
+  }
+
+  // Check for reasonable text length
+  const tooLong = slides.filter(s => s.type === 'fact' && s.text && s.text.split(' ').length > 20);
+  if (tooLong.length === 0) {
+    score += 25;
+  } else {
+    issues.push(`${tooLong.length} slides have too much text`);
+  }
+
+  return { score, issues };
 }
