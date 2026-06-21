@@ -7,6 +7,7 @@ export interface SlideContent {
   text: string;
   emphasis?: string;
   object?: string;
+  photoQuery?: string;
 }
 
 export interface Post {
