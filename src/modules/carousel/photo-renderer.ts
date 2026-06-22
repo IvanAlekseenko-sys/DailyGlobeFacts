@@ -55,7 +55,7 @@ function drawBranding(ctx: CanvasRenderingContext2D) {
   ctx.font = font.branding;
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'left';
-  ctx.fillText('🌍 DAILYGLOBEFACTS', SAFE_LEFT, 70);
+  ctx.fillText('DAILYGLOBEFACTS', SAFE_LEFT, 70);
 }
 
 function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: number, accent: string) {

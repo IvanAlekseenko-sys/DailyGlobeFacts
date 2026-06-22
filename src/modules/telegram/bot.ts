@@ -1,4 +1,4 @@
-import { Bot, Context, InputFile } from 'grammy';
+import { Bot, Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../config/index.js';
 import { generateBatch } from '../generator/generator.service.js';
 import { contentService } from '../content/content.service.js';
@@ -21,43 +21,359 @@ function isAdmin(ctx: Context): boolean {
   return userId ? config.telegram.allowedUsers.includes(userId) : false;
 }
 
-function extractUuid(input: string): string {
-  // Strip "ID: " prefix and any surrounding whitespace
-  return input.replace(/^ID:\s*/i, '').trim();
+// In-memory cache of recent post IDs for numbered selection
+const recentPostsCache: Map<string, Post[]> = new Map();
+
+function getMainKeyboard(): InlineKeyboard {
+  return new InlineKeyboard()
+    .text('🔄 Generate', 'cmd_generate')
+    .text('📋 List Drafts', 'cmd_list_draft')
+    .row()
+    .text('📊 Stats', 'cmd_stats')
+    .text('💰 Cost', 'cmd_cost')
+    .text('🏦 Budget', 'cmd_budget')
+    .row()
+    .text('📁 Categories', 'cmd_categories');
 }
 
 function formatPost(post: Post): string {
   const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
   return [
-    `🌍 *${post.headline}*`,
+    `*${post.headline}*`,
     '',
-    `📁 Категория: ${post.category}`,
-    post.country ? `🏳️ Страна: ${post.country}` : '',
-    `📊 Статус: ${post.status}`,
-    post.source_name ? `✅ Источник: ${post.source_name}` : '',
-    `🤖 Модель: ${post.openai_model}`,
-    `💰 Стоимость: ${cost} (${post.token_count || '?'} токенов)`,
-    '',
-    `_ID: ${post.id}_`,
+    `📁 ${post.category}`,
+    post.country ? `🏳 ${post.country}` : '',
+    `📊 ${post.status}`,
+    post.source_name ? `✅ ${post.source_name}` : '',
+    `🤖 ${post.openai_model}`,
+    `🔢 ${post.token_count || 0} tokens`,
+    `💰 ${cost}`,
+    `🆔 \`${post.id}\``,
   ].filter(Boolean).join('\n');
 }
+
+// =================== /start ===================
 
 bot.command('start', (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
   return ctx.reply(
-    'DailyGlobeFacts Bot\n\n' +
-    'Команды:\n' +
-    '/generate [count] — Генерация постов\n' +
-    '/list — Список DRAFT постов\n' +
-    '/list rendered — Готовые к публикации\n' +
-    '/preview <id> — Превью карусели\n' +
-    '/render <id> — Собрать карусель\n' +
-    '/stats — Статистика\n' +
-    '/categories — Баланс категорий\n' +
-    '/cost — Расходы OpenAI\n' +
-    '/budget — Текущий бюджет'
+    'DailyGlobeFacts Bot\n\nВыбери действие:',
+    { reply_markup: getMainKeyboard() }
   );
 });
+
+// =================== Inline button handlers ===================
+
+bot.callbackQuery('cmd_generate', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const budget = await checkBudget();
+  if (!budget.allowed) {
+    return ctx.reply(
+      `Бюджет превышен!\n\n` +
+      `Дневной: $${budget.dailySpent.toFixed(4)} / $${budget.dailyBudget}\n` +
+      `Месячный: $${budget.monthlySpent.toFixed(4)} / $${budget.monthlyBudget}\n\n` +
+      `Генерация отменена.`
+    );
+  }
+
+  await ctx.reply('Генерирую 1 пост...');
+
+  try {
+    const { batchId, posts } = await generateBatch(1);
+
+    if (posts.length === 0) {
+      return ctx.reply('Не удалось сгенерировать. Проверь логи.');
+    }
+
+    const post = posts[0];
+    await ctx.reply(
+      `✅ Готово!\n\n${formatPost(post)}`,
+      {
+        parse_mode: 'Markdown',
+        reply_markup: new InlineKeyboard()
+          .text('👁 Preview', `preview:${post.id}`)
+          .text('🔨 Render', `render:${post.id}`)
+          .row()
+          .text('🔄 Generate More', 'cmd_generate')
+          .text('📋 List', 'cmd_list_draft'),
+      }
+    );
+  } catch (error) {
+    logger.error({ error }, 'Generate failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+bot.callbackQuery('cmd_list_draft', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const posts = await contentService.getByStatus('draft');
+
+  if (posts.length === 0) {
+    return ctx.reply('Нет draft постов.', {
+      reply_markup: getMainKeyboard(),
+    });
+  }
+
+  recentPostsCache.set(ctx.from!.id.toString(), posts.slice(0, 10));
+
+  const lines = [
+    `📋 Draft постов: ${posts.length}`,
+    '',
+    ...posts.slice(0, 10).map((p, i) =>
+      `${i + 1}. ${p.headline} — ${p.country || '?'}`
+    ),
+  ];
+
+  // Build inline keyboard with numbered buttons
+  const buttons: InlineKeyboard = new InlineKeyboard();
+  for (let i = 0; i < Math.min(posts.length, 10); i++) {
+    buttons.text(`${i + 1}`, `select:${posts[i].id}`);
+    if ((i + 1) % 5 === 0 || i === Math.min(posts.length, 10) - 1) {
+      buttons.row();
+    }
+  }
+  buttons.text('🔄 Generate', 'cmd_generate').row();
+
+  return ctx.reply(lines.join('\n'), { reply_markup: buttons });
+});
+
+// Handle numbered post selection
+bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  const post = await contentService.getById(postId);
+  if (!post) return ctx.reply('Пост не найден.');
+
+  return ctx.reply(
+    formatPost(post),
+    {
+      parse_mode: 'Markdown',
+      reply_markup: new InlineKeyboard()
+        .text('👁 Preview', `preview:${post.id}`)
+        .text('🔨 Render', `render:${post.id}`)
+        .row()
+        .text('✅ Approve', `approve:${post.id}`)
+        .text('❌ Reject', `reject:${post.id}`)
+        .row()
+        .text('📋 Back to List', 'cmd_list_draft'),
+    }
+  );
+});
+
+// Preview via button
+bot.callbackQuery(/^preview:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('Рендерю превью...');
+
+  try {
+    const buffers = await carouselService.renderPreview(postId);
+
+    for (let i = 0; i < buffers.length; i++) {
+      await ctx.replyWithPhoto(
+        new InputFile(buffers[i], `slide_${i + 1}.png`),
+        { caption: `Слайд ${i + 1}/${buffers.length}` }
+      );
+    }
+
+    const post = await contentService.getById(postId);
+    await ctx.reply('Выбери действие:', {
+      reply_markup: new InlineKeyboard()
+        .text('🔨 Render & Upload', `render:${postId}`)
+        .text('📋 Back to List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    logger.error({ error, postId }, 'Preview failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Render via button
+bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('Собираю карусель...');
+
+  try {
+    const imageUrls = await carouselService.buildCarousel(postId);
+    const post = await contentService.getById(postId);
+
+    const summary = [
+      '✅ Карусель собрана!',
+      '',
+      `${post?.headline}`,
+      `📁 ${post?.category}`,
+      '',
+      'Изображения:',
+      ...imageUrls.map((url, i) => `${i + 1}. ${url}`),
+    ].join('\n');
+
+    return ctx.reply(summary, {
+      reply_markup: new InlineKeyboard()
+        .text('📋 List', 'cmd_list_draft')
+        .text('🔄 Generate', 'cmd_generate'),
+    });
+  } catch (error) {
+    logger.error({ error, postId }, 'Render failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Approve via button
+bot.callbackQuery(/^approve:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  try {
+    await contentService.approve(postId);
+    return ctx.reply('✅ Пост одобрен!', {
+      reply_markup: new InlineKeyboard()
+        .text('🔨 Render', `render:${postId}`)
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Reject via button
+bot.callbackQuery(/^reject:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  try {
+    await contentService.reject(postId, 'Rejected by user');
+    return ctx.reply('❌ Пост отклонён.', {
+      reply_markup: new InlineKeyboard()
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Stats via button
+bot.callbackQuery('cmd_stats', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const stats = await contentService.getStats();
+  const cost = await contentService.getTotalCost();
+  const model = getModel();
+
+  const lines = [
+    '📊 Статистика:',
+    '',
+    ...Object.entries(stats).map(([status, count]) => `${status}: ${count}`),
+    '',
+    `🤖 Модель: ${model}`,
+    `💰 Расходы: $${cost.toFixed(4)}`,
+  ];
+
+  return ctx.reply(lines.join('\n'), { reply_markup: getMainKeyboard() });
+});
+
+bot.callbackQuery('cmd_cost', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+  const { data: todayData } = await supabase
+    .from('posts')
+    .select('generation_cost_usd')
+    .gte('generated_at', todayStart)
+    .is('deleted_at', false);
+
+  const todayCost = (todayData || []).reduce(
+    (sum: number, row: { generation_cost_usd: number | null }) => sum + (row.generation_cost_usd || 0),
+    0
+  );
+
+  const { data: monthData } = await supabase
+    .from('posts')
+    .select('generation_cost_usd')
+    .gte('generated_at', monthStart)
+    .is('deleted_at', false);
+
+  const monthCost = (monthData || []).reduce(
+    (sum: number, row: { generation_cost_usd: number | null }) => sum + (row.generation_cost_usd || 0),
+    0
+  );
+
+  const allTimeCost = await contentService.getTotalCost();
+
+  return ctx.reply(
+    [
+      '💰 Расходы OpenAI:',
+      '',
+      `Сегодня: $${todayCost.toFixed(4)}`,
+      `Месяц: $${monthCost.toFixed(4)}`,
+      `Всё время: $${allTimeCost.toFixed(4)}`,
+      '',
+      `🤖 Модель: ${getModel()}`,
+    ].join('\n'),
+    { reply_markup: getMainKeyboard() }
+  );
+});
+
+bot.callbackQuery('cmd_budget', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const budget = await checkBudget();
+  const threshold = getBudgetAlertThreshold();
+
+  const dailyPercent = ((budget.dailySpent / budget.dailyBudget) * 100).toFixed(1);
+  const monthlyPercent = ((budget.monthlySpent / budget.monthlyBudget) * 100).toFixed(1);
+
+  return ctx.reply(
+    [
+      '📊 Бюджет:',
+      '',
+      `Дневной: $${budget.dailySpent.toFixed(4)} / $${budget.dailyBudget} (${dailyPercent}%)`,
+      `Месячный: $${budget.monthlySpent.toFixed(4)} / $${budget.monthlyBudget} (${monthlyPercent}%)`,
+      '',
+      `⚠️ Порог: ${threshold}%`,
+      '',
+      budget.allowed ? '✅ В пределах' : '❌ Превышен!',
+    ].join('\n'),
+    { reply_markup: getMainKeyboard() }
+  );
+});
+
+bot.callbackQuery('cmd_categories', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const balance = await contentService.getCategoryBalance();
+
+  const lines = [
+    '📁 Категории:',
+    '',
+    ...Object.entries(balance)
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, count]) => `${cat}: ${count}`),
+  ];
+
+  return ctx.reply(lines.join('\n'), { reply_markup: getMainKeyboard() });
+});
+
+// =================== Legacy commands (still work) ===================
 
 bot.command('generate', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
@@ -65,7 +381,6 @@ bot.command('generate', async (ctx) => {
   const args = ctx.match?.toString().trim();
   const count = Math.min(Math.max(parseInt(args || '1') || 1, 1), 20);
 
-  // Check budget before generation
   const budget = await checkBudget();
   if (!budget.allowed) {
     return ctx.reply(
@@ -101,7 +416,12 @@ bot.command('generate', async (ctx) => {
     await ctx.reply(summary);
 
     for (const post of posts) {
-      await ctx.reply(formatPost(post), { parse_mode: 'Markdown' });
+      await ctx.reply(formatPost(post), {
+        parse_mode: 'Markdown',
+        reply_markup: new InlineKeyboard()
+          .text('👁 Preview', `preview:${post.id}`)
+          .text('🔨 Render', `render:${post.id}`),
+      });
     }
   } catch (error) {
     logger.error({ error }, 'Generate command failed');
@@ -119,21 +439,31 @@ bot.command('list', async (ctx) => {
     return ctx.reply(`Нет постов со статусом: ${status}`);
   }
 
-  const list = [
+  recentPostsCache.set(ctx.from!.id.toString(), posts.slice(0, 10));
+
+  const lines = [
     `📋 Посты (${status}): ${posts.length}`,
     '',
     ...posts.slice(0, 10).map((p, i) =>
-      `${i + 1}. ${p.headline} — ${p.country || '?'} (${p.category})\n   ID: ${p.id}`
+      `${i + 1}. ${p.headline} — ${p.country || '?'}`
     ),
-  ].join('\n');
+  ];
 
-  return ctx.reply(list);
+  const buttons = new InlineKeyboard();
+  for (let i = 0; i < Math.min(posts.length, 10); i++) {
+    buttons.text(`${i + 1}`, `select:${posts[i].id}`);
+    if ((i + 1) % 5 === 0 || i === Math.min(posts.length, 10) - 1) {
+      buttons.row();
+    }
+  }
+
+  return ctx.reply(lines.join('\n'), { reply_markup: buttons });
 });
 
 bot.command('preview', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
-  const postId = extractUuid(ctx.match?.toString() || '');
+  const postId = ctx.match?.toString().replace(/^ID:\s*/i, '').trim();
   if (!postId) return ctx.reply('Использование: /preview <post_id>');
 
   await ctx.reply('Рендерю превью...');
@@ -156,7 +486,7 @@ bot.command('preview', async (ctx) => {
 bot.command('render', async (ctx) => {
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
-  const postId = extractUuid(ctx.match?.toString() || '');
+  const postId = ctx.match?.toString().replace(/^ID:\s*/i, '').trim();
   if (!postId) return ctx.reply('Использование: /render <post_id>');
 
   await ctx.reply('Собираю карусель и загружаю в Storage...');
@@ -168,7 +498,7 @@ bot.command('render', async (ctx) => {
     const summary = [
       '✅ Карусель собрана!',
       '',
-      `🌍 ${post?.headline}`,
+      `${post?.headline}`,
       `📁 ${post?.category}`,
       `📊 Статус: rendered`,
       '',
@@ -195,8 +525,8 @@ bot.command('stats', async (ctx) => {
     '',
     ...Object.entries(stats).map(([status, count]) => `${status}: ${count}`),
     '',
-    `🤖 Текущая модель: ${model}`,
-    `💰 Общие расходы: $${cost.toFixed(4)}`,
+    `🤖 Модель: ${model}`,
+    `💰 Расходы: $${cost.toFixed(4)}`,
   ];
 
   return ctx.reply(lines.join('\n'));
@@ -208,7 +538,7 @@ bot.command('categories', async (ctx) => {
   const balance = await contentService.getCategoryBalance();
 
   const lines = [
-    '📁 Баланс категорий:',
+    '📁 Категории:',
     '',
     ...Object.entries(balance)
       .sort((a, b) => b[1] - a[1])
@@ -225,7 +555,6 @@ bot.command('cost', async (ctx) => {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-  // Today
   const { data: todayData } = await supabase
     .from('posts')
     .select('generation_cost_usd')
@@ -237,7 +566,6 @@ bot.command('cost', async (ctx) => {
     0
   );
 
-  // Month
   const { data: monthData } = await supabase
     .from('posts')
     .select('generation_cost_usd')
@@ -249,14 +577,13 @@ bot.command('cost', async (ctx) => {
     0
   );
 
-  // All time
   const allTimeCost = await contentService.getTotalCost();
 
   const lines = [
     '💰 Расходы OpenAI:',
     '',
     `Сегодня: $${todayCost.toFixed(4)}`,
-    `Этот месяц: $${monthCost.toFixed(4)}`,
+    `Месяц: $${monthCost.toFixed(4)}`,
     `Всё время: $${allTimeCost.toFixed(4)}`,
     '',
     `🤖 Модель: ${getModel()}`,
@@ -275,12 +602,12 @@ bot.command('budget', async (ctx) => {
   const monthlyPercent = ((budget.monthlySpent / budget.monthlyBudget) * 100).toFixed(1);
 
   const lines = [
-    '📊 Бюджет OpenAI:',
+    '📊 Бюджет:',
     '',
     `Дневной: $${budget.dailySpent.toFixed(4)} / $${budget.dailyBudget} (${dailyPercent}%)`,
     `Месячный: $${budget.monthlySpent.toFixed(4)} / $${budget.monthlyBudget} (${monthlyPercent}%)`,
     '',
-    `⚠️ Порог уведомления: ${threshold}%`,
+    `⚠️ Порог: ${threshold}%`,
     '',
     budget.allowed ? '✅ В пределах бюджета' : '❌ Бюджет превышен!',
   ];
