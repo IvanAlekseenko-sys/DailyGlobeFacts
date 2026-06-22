@@ -1,4 +1,5 @@
 import { renderSlide } from './renderer.js';
+import { renderPhotoCarousel } from './photo-renderer.js';
 import { contentService } from '../content/content.service.js';
 import { Post, SlideContent } from '../content/content.types.js';
 import { supabase } from '../../db/supabase.js';
@@ -13,15 +14,24 @@ export class CarouselService {
     logger.info({ postId, slides: post.slides.length }, 'Building carousel');
 
     const imageUrls: string[] = [];
+    const hasPexelsKey = !!process.env.PEXELS_API_KEY;
 
-    for (let i = 0; i < post.slides.length; i++) {
-      const slide = post.slides[i];
-      const buffer = await renderSlide(slide, post.category, i + 1, post.slides.length);
+    let buffers: Buffer[];
+    if (hasPexelsKey) {
+      logger.info({ postId }, 'Using photo renderer (Pexels)');
+      buffers = await renderPhotoCarousel(post.slides, post.category, post.topic);
+    } else {
+      logger.info({ postId }, 'Using template renderer (no Pexels key)');
+      buffers = [];
+      for (let i = 0; i < post.slides.length; i++) {
+        buffers.push(await renderSlide(post.slides[i], post.category, i + 1, post.slides.length));
+      }
+    }
 
+    for (let i = 0; i < buffers.length; i++) {
       const fileName = `${post.batch_id}/${postId}_slide_${i + 1}.png`;
-      const url = await this.uploadToStorage(fileName, buffer);
+      const url = await this.uploadToStorage(fileName, buffers[i]);
       imageUrls.push(url);
-
       logger.info({ postId, slide: i + 1, url }, 'Slide uploaded');
     }
 
@@ -35,13 +45,18 @@ export class CarouselService {
     const post = await contentService.getById(postId);
     if (!post) throw new Error(`Post not found: ${postId}`);
 
-    const buffers: Buffer[] = [];
-    for (let i = 0; i < post.slides.length; i++) {
-      const slide = post.slides[i];
-      const buffer = await renderSlide(slide, post.category, i + 1, post.slides.length);
-      buffers.push(buffer);
+    const hasPexelsKey = !!process.env.PEXELS_API_KEY;
+
+    if (hasPexelsKey) {
+      logger.info({ postId }, 'Preview: photo renderer');
+      return await renderPhotoCarousel(post.slides, post.category, post.topic);
     }
 
+    logger.info({ postId }, 'Preview: template renderer');
+    const buffers: Buffer[] = [];
+    for (let i = 0; i < post.slides.length; i++) {
+      buffers.push(await renderSlide(post.slides[i], post.category, i + 1, post.slides.length));
+    }
     return buffers;
   }
 

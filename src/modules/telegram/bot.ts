@@ -123,7 +123,7 @@ bot.command('list', async (ctx) => {
     `📋 Посты (${status}): ${posts.length}`,
     '',
     ...posts.slice(0, 10).map((p, i) =>
-      `${i + 1}. ${p.headline} — ${p.country || '?'} (${p.category})`
+      `${i + 1}. ${p.headline} — ${p.country || '?'} (${p.category})\n   ID: ${p.id}`
     ),
   ].join('\n');
 
