@@ -63,14 +63,16 @@ export function buildUserPrompt(params: {
 
 Post #${params.batchIndex + 1} of ${params.batchSize}.
 
-COUNTRY: ${params.excludedCountries.length > 0 ? 'Different from ' + params.excludedCountries.join(', ') : 'Any'}
+COUNTRY: ${params.excludedCountries.length > 0 ? 'DIFFERENT from: ' + params.excludedCountries.join(', ') + '. Pick a completely different country.' : 'Any'}
 CATEGORY: ${targetCategory}
+TOPIC: ${params.excludedTopics.length > 0 ? 'DO NOT use any of these topics: ' + params.excludedTopics.join(', ') + '. Pick a completely different subject.' : 'Any interesting geographic/cultural/scientific subject.'}
 
-CRITICAL RULES:
-1. Each slide must deliver a NEW, SURPRISING fact
-2. EVERY SLIDE must have an "object" field identifying the subject
-3. Object examples: "AMAZON RAINTREE", "LAKE BAIKAL", "SAHARA DESERT", "ANDES MOUNTAINS"
-4. User should NEVER guess what the slide is about
+ABSOLUTE RULES:
+1. NEVER reuse a topic or country already listed above — pick something COMPLETELY DIFFERENT
+2. Each slide must deliver a NEW, SURPRISING fact
+3. EVERY SLIDE must have an "object" field identifying the subject
+4. Object examples: "AMAZON RAINTREE", "LAKE BAIKAL", "SAHARA DESERT", "ANDES MOUNTAINS"
+5. User should NEVER guess what the slide is about
 
 OBJECT LABEL: Always identify what you're talking about (small text above headline)
 HERO TEXT: 2-5 words, punchy headline

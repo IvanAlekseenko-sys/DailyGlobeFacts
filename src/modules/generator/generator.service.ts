@@ -39,8 +39,9 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
   const model = getModel();
   const promptVersion = getPromptVersion();
   const excludedCountries = await contentService.getPublishedCountries();
+  const excludedTopics = await contentService.getExistingTopics();
 
-  logger.info({ batchId, count, model, promptVersion }, 'Starting batch generation');
+  logger.info({ batchId, count, model, promptVersion, excludedCountries: excludedCountries.length, excludedTopics: excludedTopics.length }, 'Starting batch generation');
 
   const startTime = new Date().toISOString();
 
@@ -56,6 +57,7 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
         i,
         count,
         excludedCountries,
+        excludedTopics,
         batchCountries,
         batchCategories,
         batchTopics,
@@ -114,6 +116,7 @@ async function generateSingle(
   index: number,
   batchSize: number,
   globalExcludedCountries: string[],
+  globalExcludedTopics: string[],
   batchCountries: string[],
   batchCategories: string[],
   batchTopics: string[],
@@ -121,10 +124,11 @@ async function generateSingle(
   promptVersion: string
 ): Promise<Post | null> {
   const allExcludedCountries = [...globalExcludedCountries, ...batchCountries];
+  const allExcludedTopics = [...globalExcludedTopics, ...batchTopics];
 
   const userPrompt = buildUserPrompt({
     excludedCountries: allExcludedCountries,
-    excludedTopics: batchTopics,
+    excludedTopics: allExcludedTopics,
     excludedCategories: batchCategories,
     batchIndex: index,
     batchSize,
@@ -148,8 +152,13 @@ async function generateSingle(
 
     // Validate country uniqueness within batch
     if (batchCountries.includes(parsed.country)) {
-      logger.warn({ country: parsed.country, batchId, index }, 'Duplicate country in batch, retrying...');
-      // Could retry here, but for simplicity we skip
+      logger.warn({ country: parsed.country, batchId, index }, 'Duplicate country in batch, skipping');
+      return null;
+    }
+
+    // Validate topic uniqueness (existing DB topics + batch topics)
+    if (allExcludedTopics.some(t => t.toLowerCase() === parsed.topic?.toLowerCase())) {
+      logger.warn({ topic: parsed.topic, batchId, index }, 'Duplicate topic, skipping');
       return null;
     }
 

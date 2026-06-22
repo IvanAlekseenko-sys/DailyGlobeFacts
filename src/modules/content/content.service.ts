@@ -185,6 +185,17 @@ export class ContentService {
     return [...new Set((data || []).map((r: { country: string }) => r.country))];
   }
 
+  async getExistingTopics(): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('topic')
+      .eq('is_deleted', false)
+      .not('status', 'eq', 'rejected');
+
+    if (error) throw error;
+    return [...new Set((data || []).map((r: { topic: string }) => r.topic).filter(Boolean))];
+  }
+
   async getCategoryBalance(): Promise<Record<string, number>> {
     const { data, error } = await supabase
       .from('posts')
