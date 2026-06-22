@@ -2,7 +2,7 @@ import { createCanvas, loadImage, CanvasRenderingContext2D, registerFont } from 
 import { SlideContent } from '../content/content.types.js';
 import * as fs from 'fs';
 import * as path from 'path';
-import { addGradientOverlay, loadAndCropPhoto, imageService, PexelsPhoto } from './image.service.js';
+import { addGradientOverlay, loadAndCropPhoto, imageService, isPhotoRelevant, PexelsPhoto } from './image.service.js';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -52,23 +52,50 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 }
 
 function drawBranding(ctx: CanvasRenderingContext2D) {
+  const x = SAFE_LEFT;
+  const y = 64;
+  const iconSize = 14;
+
+  // Draw globe outline icon
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.8;
+
+  // Circle
+  ctx.beginPath();
+  ctx.arc(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Horizontal equator
+  ctx.beginPath();
+  ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, iconSize * 0.15, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Vertical meridian
+  ctx.beginPath();
+  ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize * 0.2, iconSize / 2, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1.0;
+
+  // Brand text next to icon
   ctx.font = font.branding;
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'left';
-  ctx.fillText('DAILYGLOBEFACTS', SAFE_LEFT, 70);
+  ctx.fillText('DAILYGLOBEFACTS', x + iconSize + 8, y);
 }
 
 function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: number, accent: string) {
   const text = object.toUpperCase();
-  ctx.font = font.objectLabel(14);
+  ctx.font = font.objectLabel(15);
   const textW = ctx.measureText(text).width;
-  const padX = 16;
-  const padY = 6;
+  const padX = 18;
+  const padY = 8;
   const pillW = textW + padX * 2;
-  const pillH = 14 + padY * 2;
+  const pillH = 15 + padY * 2;
 
   // Accent pill background
-  ctx.globalAlpha = 0.3;
+  ctx.globalAlpha = 0.35;
   ctx.fillStyle = accent;
   ctx.beginPath();
   const rx = CENTER_X - pillW / 2;
@@ -87,7 +114,7 @@ function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: numbe
 
   // Pill text
   ctx.fillStyle = accent;
-  ctx.globalAlpha = 0.95;
+  ctx.globalAlpha = 1.0;
   ctx.textAlign = 'center';
   ctx.fillText(text, CENTER_X, y + 5);
   ctx.globalAlpha = 1.0;
@@ -287,9 +314,13 @@ export async function renderPhotoCarousel(
   // Helper to download and get photo ID for tracking
   async function fetchPhotoTracked(query: string): Promise<{ path: string; id: number } | null> {
     const enrichedQuery = enrichSearchQuery(query, category);
-    const photos = await imageService.searchPhotos(enrichedQuery, 8);
+    const photos = await imageService.searchPhotos(enrichedQuery, 10);
     if (photos.length === 0) return null;
-    const photo = photos.find(p => !usedPhotoIds.has(p.id)) || photos[0];
+
+    // Filter: prefer unused, relevant photos. Fallback to any unused photo.
+    const filtered = photos.filter(p => !usedPhotoIds.has(p.id) && isPhotoRelevant(p));
+    const fallback = photos.filter(p => !usedPhotoIds.has(p.id));
+    const photo = filtered[0] || fallback[0] || photos[0];
     usedPhotoIds.add(photo.id);
     const cacheDir = path.join(process.cwd(), 'assets', 'cache', 'pexels');
     const cachedPath = path.join(cacheDir, `pexels_${photo.id}.jpg`);

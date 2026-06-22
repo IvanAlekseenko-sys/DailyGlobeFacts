@@ -96,6 +96,20 @@ class ImageService {
   }
 }
 
+const EXCLUDED_PATTERNS = [
+  /airplane|aircraft|window view|wing|cockpit/i,
+  /selfie|portrait|headshot|face close/i,
+  /interior|car interior|dashboard|steering/i,
+  /tourist|crowd|group photo/i,
+  /road sign|traffic|parking lot/i,
+  /stock photo|watermark|shutterstock/i,
+];
+
+export function isPhotoRelevant(photo: PexelsPhoto): boolean {
+  const text = `${photo.alt || ''} ${photo.url || ''}`;
+  return !EXCLUDED_PATTERNS.some(p => p.test(text));
+}
+
 export const imageService = new ImageService();
 
 export async function loadAndCropPhoto(imagePath: string, targetW: number, targetH: number): Promise<Buffer> {
