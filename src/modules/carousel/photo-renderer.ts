@@ -87,15 +87,15 @@ function drawBranding(ctx: CanvasRenderingContext2D) {
 
 function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: number, accent: string) {
   const text = object.toUpperCase();
-  ctx.font = font.objectLabel(15);
+  ctx.font = font.objectLabel(18);
   const textW = ctx.measureText(text).width;
-  const padX = 18;
-  const padY = 8;
+  const padX = 20;
+  const padY = 10;
   const pillW = textW + padX * 2;
-  const pillH = 15 + padY * 2;
+  const pillH = 18 + padY * 2;
 
-  // Accent pill background
-  ctx.globalAlpha = 0.35;
+  // Accent pill background — strong enough to be a visual anchor
+  ctx.globalAlpha = 0.4;
   ctx.fillStyle = accent;
   ctx.beginPath();
   const rx = CENTER_X - pillW / 2;
@@ -112,11 +112,11 @@ function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: numbe
   ctx.fill();
   ctx.globalAlpha = 1.0;
 
-  // Pill text
+  // Pill text — full opacity, clear
   ctx.fillStyle = accent;
   ctx.globalAlpha = 1.0;
   ctx.textAlign = 'center';
-  ctx.fillText(text, CENTER_X, y + 5);
+  ctx.fillText(text, CENTER_X, y + 6);
   ctx.globalAlpha = 1.0;
 }
 
@@ -184,7 +184,7 @@ function drawPhotoFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasi
   const startY = HEIGHT - 200 - totalH;
 
   // Object pill — positioned above hero with clear separation
-  drawObjectLabel(ctx, object, startY - 65, accent);
+  drawObjectLabel(ctx, object, startY - 75, accent);
 
   // Hero
   ctx.font = font.hero(heroSize);
