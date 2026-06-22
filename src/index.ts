@@ -13,6 +13,16 @@ async function main() {
   await carouselService.ensureBucket();
   logger.info('Storage bucket ready');
 
+  await bot.api.setMyCommands([
+    { command: 'start', description: 'Main menu' },
+    { command: 'generate', description: 'Generate posts' },
+    { command: 'list', description: 'List draft posts' },
+    { command: 'stats', description: 'Statistics' },
+    { command: 'cost', description: 'OpenAI costs' },
+    { command: 'budget', description: 'Budget limits' },
+  ]);
+  logger.info('Bot menu commands registered');
+
   bot.start({
     onStart: () => logger.info('Telegram bot started'),
   });
