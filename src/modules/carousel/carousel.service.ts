@@ -6,28 +6,22 @@ import { supabase } from '../../db/supabase.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../utils/logger.js';
 
+function hasPexelsKey(): boolean {
+  return !!process.env.PEXELS_API_KEY;
+}
+
 export class CarouselService {
   async buildCarousel(postId: string): Promise<string[]> {
     const post = await contentService.getById(postId);
     if (!post) throw new Error(`Post not found: ${postId}`);
 
-    logger.info({ postId, slides: post.slides.length }, 'Building carousel');
+    logger.info({ postId, slides: post.slides.length, renderer: hasPexelsKey() ? 'photo' : 'template' }, 'Building carousel');
+
+    const buffers = hasPexelsKey()
+      ? await renderPhotoCarousel(post.slides, post.category, post.topic)
+      : await this.renderTemplate(post.slides, post.category);
 
     const imageUrls: string[] = [];
-    const hasPexelsKey = !!process.env.PEXELS_API_KEY;
-
-    let buffers: Buffer[];
-    if (hasPexelsKey) {
-      logger.info({ postId }, 'Using photo renderer (Pexels)');
-      buffers = await renderPhotoCarousel(post.slides, post.category, post.topic);
-    } else {
-      logger.info({ postId }, 'Using template renderer (no Pexels key)');
-      buffers = [];
-      for (let i = 0; i < post.slides.length; i++) {
-        buffers.push(await renderSlide(post.slides[i], post.category, i + 1, post.slides.length));
-      }
-    }
-
     for (let i = 0; i < buffers.length; i++) {
       const fileName = `${post.batch_id}/${postId}_slide_${i + 1}.png`;
       const url = await this.uploadToStorage(fileName, buffers[i]);
@@ -45,17 +39,17 @@ export class CarouselService {
     const post = await contentService.getById(postId);
     if (!post) throw new Error(`Post not found: ${postId}`);
 
-    const hasPexelsKey = !!process.env.PEXELS_API_KEY;
+    logger.info({ postId, renderer: hasPexelsKey() ? 'photo' : 'template' }, 'Preview');
 
-    if (hasPexelsKey) {
-      logger.info({ postId }, 'Preview: photo renderer');
-      return await renderPhotoCarousel(post.slides, post.category, post.topic);
-    }
+    return hasPexelsKey()
+      ? await renderPhotoCarousel(post.slides, post.category, post.topic)
+      : await this.renderTemplate(post.slides, post.category);
+  }
 
-    logger.info({ postId }, 'Preview: template renderer');
+  private async renderTemplate(slides: SlideContent[], category: string): Promise<Buffer[]> {
     const buffers: Buffer[] = [];
-    for (let i = 0; i < post.slides.length; i++) {
-      buffers.push(await renderSlide(post.slides[i], post.category, i + 1, post.slides.length));
+    for (let i = 0; i < slides.length; i++) {
+      buffers.push(await renderSlide(slides[i], category, i + 1, slides.length));
     }
     return buffers;
   }

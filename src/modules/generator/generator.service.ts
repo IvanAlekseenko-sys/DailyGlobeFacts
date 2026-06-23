@@ -21,7 +21,6 @@ interface GeneratedPost {
   category: string;
   headline: string;
   description: string;
-  body: string;
   hashtags: string[];
   slides: SlideContent[];
   source_name: string;
@@ -176,8 +175,7 @@ async function generateSingle(
 
     const slides: SlideContent[] = parsed.slides || [
       { type: 'intro', text: parsed.headline },
-      { type: 'fact', text: parsed.body },
-      { type: 'cta', text: 'Follow @DailyGlobeFacts for more!' },
+      { type: 'cta', text: 'Discover more hidden places' },
     ];
 
     const tokenCount = completion.usage?.total_tokens || 0;
@@ -191,7 +189,7 @@ async function generateSingle(
       category: (parsed.category as any) || 'other',
       headline: parsed.headline,
       description: parsed.description,
-      body: parsed.description || parsed.body || '',
+      body: parsed.description || '',
       hashtags: parsed.hashtags || [],
       slides,
       source_name: parsed.source_name,

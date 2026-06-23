@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createCanvas } from 'canvas';
 
-const CACHE_DIR = path.join(process.cwd(), 'assets', 'cache', 'pexels');
+export const CACHE_DIR = path.join(process.cwd(), 'assets', 'cache', 'pexels');
 const WIDTH = 1080;
 const HEIGHT = 1350;
 
@@ -75,25 +75,6 @@ class ImageService {
     fs.writeFileSync(filePath, buffer);
     return filePath;
   }
-
-  async getPhotoForSlide(query: string): Promise<PexelsPhoto | null> {
-    const cacheKey = query.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const cachedFile = path.join(CACHE_DIR, `pexels_${cacheKey}.json`);
-
-    if (fs.existsSync(cachedFile)) {
-      const data = JSON.parse(fs.readFileSync(cachedFile, 'utf-8'));
-      if (data.photo) return data.photo;
-    }
-
-    const photos = await this.searchPhotos(query, 5);
-    if (photos.length === 0) return null;
-
-    // Pick the first portrait or landscape that can be cropped
-    const photo = photos[0];
-
-    fs.writeFileSync(cachedFile, JSON.stringify({ photo, query, timestamp: Date.now() }));
-    return photo;
-  }
 }
 
 const EXCLUDED_PATTERNS = [
@@ -112,32 +93,6 @@ export function isPhotoRelevant(photo: PexelsPhoto): boolean {
 
 export const imageService = new ImageService();
 
-export async function loadAndCropPhoto(imagePath: string, targetW: number, targetH: number): Promise<Buffer> {
-  const { loadImage } = await import('canvas');
-  const img = await loadImage(imagePath);
-
-  const srcAspect = img.width / img.height;
-  const tgtAspect = targetW / targetH;
-
-  let sx = 0, sy = 0, sw = img.width, sh = img.height;
-
-  if (srcAspect > tgtAspect) {
-    // Source wider — crop sides
-    sw = Math.round(img.height * tgtAspect);
-    sx = Math.round((img.width - sw) / 2);
-  } else {
-    // Source taller — crop top/bottom
-    sh = Math.round(img.width / tgtAspect);
-    sy = Math.round((img.height - sh) / 2);
-  }
-
-  const canvas = createCanvas(targetW, targetH);
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
-
-  return canvas.toBuffer('image/jpeg', { quality: 0.92 });
-}
-
 export async function addGradientOverlay(imagePath: string, bottomBias: boolean = true): Promise<Buffer> {
   const { loadImage } = await import('canvas');
   const img = await loadImage(imagePath);
@@ -145,7 +100,7 @@ export async function addGradientOverlay(imagePath: string, bottomBias: boolean 
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
-  // Draw photo cropped to 4:5 — with optional bottom bias to reduce sky
+  // Crop to 4:5 with bottom bias to reduce sky
   const srcAspect = img.width / img.height;
   const tgtAspect = WIDTH / HEIGHT;
   let sx = 0, sy = 0, sw = img.width, sh = img.height;
@@ -155,17 +110,15 @@ export async function addGradientOverlay(imagePath: string, bottomBias: boolean 
   } else {
     sh = Math.round(img.width / tgtAspect);
     if (bottomBias) {
-      // Crop more from top to reduce sky — shift down by 15%
       const maxSy = img.height - sh;
-      sy = Math.round(maxSy * 0.65);
-      sy = Math.min(sy, maxSy);
+      sy = Math.min(Math.round(maxSy * 0.65), maxSy);
     } else {
       sy = Math.round((img.height - sh) / 2);
     }
   }
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, WIDTH, HEIGHT);
 
-  // Top gradient (darkens top for branding)
+  // Top gradient
   const topGrad = ctx.createLinearGradient(0, 0, 0, 350);
   topGrad.addColorStop(0, 'rgba(0,0,0,0.7)');
   topGrad.addColorStop(0.5, 'rgba(0,0,0,0.3)');
@@ -173,7 +126,7 @@ export async function addGradientOverlay(imagePath: string, bottomBias: boolean 
   ctx.fillStyle = topGrad;
   ctx.fillRect(0, 0, WIDTH, 350);
 
-  // Bottom gradient (darkens bottom for text/CTA)
+  // Bottom gradient
   const botGrad = ctx.createLinearGradient(0, HEIGHT - 500, 0, HEIGHT);
   botGrad.addColorStop(0, 'rgba(0,0,0,0)');
   botGrad.addColorStop(0.4, 'rgba(0,0,0,0.4)');
@@ -181,7 +134,7 @@ export async function addGradientOverlay(imagePath: string, bottomBias: boolean 
   ctx.fillStyle = botGrad;
   ctx.fillRect(0, HEIGHT - 500, WIDTH, 500);
 
-  // Center text area — subtle darkening
+  // Center text area
   const midGrad = ctx.createLinearGradient(0, 350, 0, HEIGHT - 500);
   midGrad.addColorStop(0, 'rgba(0,0,0,0)');
   midGrad.addColorStop(0.3, 'rgba(0,0,0,0.25)');
@@ -191,4 +144,22 @@ export async function addGradientOverlay(imagePath: string, bottomBias: boolean 
   ctx.fillRect(0, 350, WIDTH, HEIGHT - 850);
 
   return canvas.toBuffer('image/png');
+}
+
+export function enrichSearchQuery(query: string, category: string): string {
+  const q = query.toLowerCase();
+
+  if (/landscape|aerial|panorama|mountain|desert|ocean|lake|forest|volcano|canyon|spring|pool|hot|geyser|salt|mining/i.test(q)) {
+    return q;
+  }
+  if (/triangle|basin|region|zone|area|depression/i.test(q)) {
+    return `${q} desert landscape`;
+  }
+  if (/people|tribe|culture|community|worker|miner/i.test(q)) {
+    return `${q} traditional africa`;
+  }
+  if (category === 'geography' || category === 'records') return `${q} landscape aerial`;
+  if (category === 'history') return `${q} ruins ancient`;
+  if (category === 'culture') return `${q} traditional culture`;
+  return `${q} landscape`;
 }

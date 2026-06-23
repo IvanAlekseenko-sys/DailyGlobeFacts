@@ -2,7 +2,7 @@ import { createCanvas, loadImage, CanvasRenderingContext2D, registerFont } from 
 import { SlideContent } from '../content/content.types.js';
 import * as fs from 'fs';
 import * as path from 'path';
-import { addGradientOverlay, loadAndCropPhoto, imageService, isPhotoRelevant, PexelsPhoto } from './image.service.js';
+import { addGradientOverlay, imageService, isPhotoRelevant, enrichSearchQuery, CACHE_DIR } from './image.service.js';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -29,9 +29,6 @@ const font = {
   body: (size: number) => `400 ${size}px Montserrat, sans-serif`,
   branding: `700 18px Montserrat, sans-serif`,
   counter: `400 20px Montserrat, sans-serif`,
-  cta: `800 48px Montserrat, sans-serif`,
-  ctaSub: `400 28px Montserrat, sans-serif`,
-  objectLabel: (size: number = 18) => `700 ${size}px Montserrat, sans-serif`,
 };
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -51,73 +48,44 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return lines.length > 0 ? lines : [''];
 }
 
+function fitHeroText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, maxHeight: number): { lines: string[]; size: number } {
+  let size = maxSize;
+  ctx.font = font.hero(size);
+  let lines = wrapText(ctx, text, maxWidth);
+  let h = lines.length * size * 1.15;
+  while (h > maxHeight && size > minSize) {
+    size -= 4;
+    ctx.font = font.hero(size);
+    lines = wrapText(ctx, text, maxWidth);
+    h = lines.length * size * 1.15;
+  }
+  return { lines, size };
+}
+
 function drawBranding(ctx: CanvasRenderingContext2D) {
   const x = SAFE_LEFT;
   const y = 64;
   const iconSize = 14;
 
-  // Draw globe outline icon
   ctx.strokeStyle = 'rgba(255,255,255,0.7)';
   ctx.lineWidth = 1.5;
   ctx.globalAlpha = 0.8;
 
-  // Circle
   ctx.beginPath();
   ctx.arc(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, 0, Math.PI * 2);
   ctx.stroke();
-
-  // Horizontal equator
   ctx.beginPath();
   ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, iconSize * 0.15, 0, 0, Math.PI * 2);
   ctx.stroke();
-
-  // Vertical meridian
   ctx.beginPath();
   ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize * 0.2, iconSize / 2, 0, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.globalAlpha = 1.0;
-
-  // Brand text next to icon
   ctx.font = font.branding;
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'left';
   ctx.fillText('DAILYGLOBEFACTS', x + iconSize + 8, y);
-}
-
-function drawObjectLabel(ctx: CanvasRenderingContext2D, object: string, y: number, accent: string) {
-  const text = object.toUpperCase();
-  ctx.font = font.objectLabel(18);
-  const textW = ctx.measureText(text).width;
-  const padX = 20;
-  const padY = 10;
-  const pillW = textW + padX * 2;
-  const pillH = 18 + padY * 2;
-
-  // Accent pill background — strong enough to be a visual anchor
-  ctx.globalAlpha = 0.4;
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  const rx = CENTER_X - pillW / 2;
-  const ry = y - pillH / 2;
-  const r = pillH / 2;
-  ctx.moveTo(rx + r, ry);
-  ctx.lineTo(rx + pillW - r, ry);
-  ctx.arcTo(rx + pillW, ry, rx + pillW, ry + r, r);
-  ctx.arcTo(rx + pillW, ry + pillH, rx + pillW - r, ry + pillH, r);
-  ctx.lineTo(rx + r, ry + pillH);
-  ctx.arcTo(rx, ry + pillH, rx, ry + pillH - r, r);
-  ctx.arcTo(rx, ry, rx + r, ry, r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.globalAlpha = 1.0;
-
-  // Pill text — full opacity, clear
-  ctx.fillStyle = accent;
-  ctx.globalAlpha = 1.0;
-  ctx.textAlign = 'center';
-  ctx.fillText(text, CENTER_X, y + 6);
-  ctx.globalAlpha = 1.0;
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
@@ -127,272 +95,156 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
   ctx.fillText(`${current}/${total}`, WIDTH - SAFE_MARGIN, HEIGHT - 60);
 }
 
-// Photo-based slide types
+function drawIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string) {
+  const { lines: hookLines, size: hookSize } = fitHeroText(ctx, headline.toUpperCase().substring(0, 40), SAFE_WIDTH, 72, 36, 300);
+  const hookH = hookLines.length * hookSize * 1.15;
 
-function drawPhotoIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string, accent: string) {
-  const cleanHeadline = headline.toUpperCase().substring(0, 40);
-
-  // Hook headline — HERO, largest element, white
-  let hookSize = 72;
-  ctx.font = font.hero(hookSize);
-  let hookLines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
-  let hookH = hookLines.length * hookSize * 1.15;
-  while (hookH > 300 && hookSize > 36) {
-    hookSize -= 4;
-    ctx.font = font.hero(hookSize);
-    hookLines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
-    hookH = hookLines.length * hookSize * 1.15;
-  }
-
-  // Location — "Place • Country", small, white, secondary
-  const objText = object.toUpperCase();
   const objSize = 20;
   ctx.font = font.body(objSize);
-  const objLines = wrapText(ctx, objText, SAFE_WIDTH - 60);
+  const objLines = wrapText(ctx, object.toUpperCase(), SAFE_WIDTH - 60);
   const objH = objLines.length * objSize * 1.4;
 
   const gap = 20;
   const totalH = hookH + gap + objH;
+  const startY = Math.min(HEIGHT - 350, HEIGHT - 100 - 90 - totalH);
 
-  // Dynamic positioning — prevent crowding with swipe indicator
-  const minSwipeGap = 90;
-  const maxBottom = HEIGHT - 100 - minSwipeGap;
-  const startY = Math.min(HEIGHT - 350, maxBottom - totalH);
-
-  // Hook headline — white, ExtraBold, HERO status
+  // Hook — white, ExtraBold, HERO
   ctx.font = font.hero(hookSize);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   let y = startY;
   for (const l of hookLines) { ctx.fillText(l, CENTER_X, y); y += hookSize * 1.15; }
 
-  // Location — small, white, 70% opacity, clean (no pill, no blue)
+  // Location — small, white, 70% opacity
   ctx.font = font.body(objSize);
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   y += gap;
   for (const l of objLines) { ctx.fillText(l, CENTER_X, y); y += objSize * 1.4; }
 
-  // Swipe indicator — auto-positioned below content
+  // Swipe indicator
   const swipeY = Math.max(y + 40, HEIGHT - 100);
-  ctx.font = `400 16px Montserrat, sans-serif`;
+  ctx.font = '400 16px Montserrat, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.textAlign = 'center';
   ctx.fillText('SWIPE FOR MORE →', CENTER_X, swipeY);
 }
 
-function drawPhotoFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, object: string, slideNum: number) {
-  const heroText = emphasis.toUpperCase().substring(0, 35);
-  let heroSize = 64;
-  ctx.font = font.hero(heroSize);
-  let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
-  let heroH = heroLines.length * heroSize * 1.15;
+function drawFactSlide(ctx: CanvasRenderingContext2D, support: string, emphasis: string) {
+  const { lines: heroLines, size: heroSize } = fitHeroText(ctx, emphasis.toUpperCase().substring(0, 35), SAFE_WIDTH, 64, 36, 200);
+  const heroH = heroLines.length * heroSize * 1.15;
 
-  while (heroH > 200 && heroSize > 36) {
-    heroSize -= 4;
-    ctx.font = font.hero(heroSize);
-    heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
-    heroH = heroLines.length * heroSize * 1.15;
-  }
-
-  let supSize = 30;
+  const supSize = 30;
   ctx.font = font.body(supSize);
-  const supLines = wrapText(ctx, text, SAFE_WIDTH - 40);
+  const supLines = wrapText(ctx, support, SAFE_WIDTH - 40);
   const supH = supLines.length * supSize * 1.4;
 
-  const totalH = heroH + 30 + supH;
-  const startY = HEIGHT - 200 - totalH;
+  const startY = HEIGHT - 200 - (heroH + 30 + supH);
 
-  // Hero — main element, no pill above
   ctx.font = font.hero(heroSize);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
   let y = startY + heroSize * 0.35;
   for (const l of heroLines) { ctx.fillText(l, CENTER_X, y); y += heroSize * 1.15; }
 
-  // Support
   ctx.font = font.body(supSize);
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   y += 30;
   for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.4; }
 }
 
-function drawPhotoCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
+function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, HEIGHT / 2 - 160, WIDTH, 380);
 
   const cy = HEIGHT / 2;
 
-  // Value proposition
-  ctx.font = `400 22px Montserrat, sans-serif`;
+  ctx.font = '400 22px Montserrat, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   ctx.textAlign = 'center';
   ctx.fillText('DISCOVER MORE HIDDEN PLACES', CENTER_X, cy - 70);
 
-  // Main CTA
   ctx.font = font.hero(48);
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('FOLLOW', CENTER_X, cy - 10);
 
-  // Handle
   ctx.font = font.hero(42);
   ctx.fillStyle = accent;
   ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, cy + 50);
 
-  // Frequency hint
-  ctx.font = `400 18px Montserrat, sans-serif`;
+  ctx.font = '400 18px Montserrat, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.fillText('NEW EXTRAORDINARY PLACES EVERY DAY', CENTER_X, cy + 100);
 }
 
-// Main render function for photo-based slides
-export async function renderPhotoSlide(
-  slide: SlideContent,
-  category: string,
-  index: number,
-  total: number,
-  backgroundImage: Buffer
-): Promise<Buffer> {
+async function renderPhotoSlide(slide: SlideContent, category: string, index: number, total: number, backgroundImage: Buffer): Promise<Buffer> {
   const accent = ACCENT[category] || ACCENT.other;
-
   const bg = await loadImage(backgroundImage);
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
   ctx.drawImage(bg, 0, 0, WIDTH, HEIGHT);
-
   drawBranding(ctx);
   drawSlideCounter(ctx, index, total);
 
   if (slide.type === 'intro') {
-    drawPhotoIntroSlide(ctx, slide.text, slide.object || '', accent);
+    drawIntroSlide(ctx, slide.text, slide.object || '');
   } else if (slide.type === 'cta') {
-    drawPhotoCtaSlide(ctx, accent);
+    drawCtaSlide(ctx, accent);
   } else {
-    drawPhotoFactSlide(ctx, slide.text, slide.emphasis || '', accent, slide.object || '', index);
+    drawFactSlide(ctx, slide.text, slide.emphasis || '');
   }
 
   return canvas.toBuffer('image/png');
 }
 
-// Enrich search queries with landscape/nature keywords for geography content
-function enrichSearchQuery(query: string, category: string): string {
-  const q = query.toLowerCase();
-
-  // If it already contains landscape terms, return as-is
-  if (/landscape|aerial|panorama|mountain|desert|ocean|lake|forest|volcano|canyon|spring|pool|hot|geyser|salt|mining/i.test(q)) {
-    return q;
-  }
-
-  // Abstract geo-terms need concrete imagery
-  if (/triangle|basin|region|zone|area|depression/i.test(q)) {
-    return `${q} desert landscape`;
-  }
-
-  // People/culture terms
-  if (/people|tribe|culture|community|worker|miner/i.test(q)) {
-    return `${q} traditional africa`;
-  }
-
-  // Category-based suffixes
-  if (category === 'geography' || category === 'records') {
-    return `${q} landscape aerial`;
-  }
-  if (category === 'history') {
-    return `${q} ruins ancient`;
-  }
-  if (category === 'culture') {
-    return `${q} traditional culture`;
-  }
-
-  return `${q} landscape`;
-}
-
-// Search + download + cache photo by query, with diversity support
-async function fetchPhoto(query: string, category: string = 'geography', excludeIds: Set<number> = new Set()): Promise<string | null> {
-  const enrichedQuery = enrichSearchQuery(query, category);
-  const photos = await imageService.searchPhotos(enrichedQuery, 8);
+async function fetchPhotoTracked(query: string, category: string, usedIds: Set<number>): Promise<{ path: string; id: number } | null> {
+  const enriched = enrichSearchQuery(query, category);
+  const photos = await imageService.searchPhotos(enriched, 10);
   if (photos.length === 0) return null;
 
-  // Find first photo not already used in this carousel
-  const photo = photos.find(p => !excludeIds.has(p.id)) || photos[0];
+  const filtered = photos.filter(p => !usedIds.has(p.id) && isPhotoRelevant(p));
+  const fallback = photos.filter(p => !usedIds.has(p.id));
+  const photo = filtered[0] || fallback[0] || photos[0];
+  usedIds.add(photo.id);
 
-  const cacheDir = path.join(process.cwd(), 'assets', 'cache', 'pexels');
-  const cachedPath = path.join(cacheDir, `pexels_${photo.id}.jpg`);
-
-  if (fs.existsSync(cachedPath)) {
-    return cachedPath;
+  const cachedPath = path.join(CACHE_DIR, `pexels_${photo.id}.jpg`);
+  if (!fs.existsSync(cachedPath)) {
+    await imageService.downloadPhoto(photo);
   }
-
-  const downloaded = await imageService.downloadPhoto(photo);
-  fs.copyFileSync(downloaded, cachedPath);
-  return cachedPath;
+  return { path: cachedPath, id: photo.id };
 }
 
-// Full carousel render — fetches photos and renders all slides
-export async function renderPhotoCarousel(
-  slides: SlideContent[],
-  category: string,
-  topic: string
-): Promise<Buffer[]> {
+export async function renderPhotoCarousel(slides: SlideContent[], category: string, topic: string): Promise<Buffer[]> {
   const results: Buffer[] = [];
   const gradientBuffers: Buffer[] = [];
-  const usedPhotoIds = new Set<number>();
+  const usedIds = new Set<number>();
 
-  // Helper to download and get photo ID for tracking
-  async function fetchPhotoTracked(query: string): Promise<{ path: string; id: number } | null> {
-    const enrichedQuery = enrichSearchQuery(query, category);
-    const photos = await imageService.searchPhotos(enrichedQuery, 10);
-    if (photos.length === 0) return null;
-
-    // Filter: prefer unused, relevant photos. Fallback to any unused photo.
-    const filtered = photos.filter(p => !usedPhotoIds.has(p.id) && isPhotoRelevant(p));
-    const fallback = photos.filter(p => !usedPhotoIds.has(p.id));
-    const photo = filtered[0] || fallback[0] || photos[0];
-    usedPhotoIds.add(photo.id);
-    const cacheDir = path.join(process.cwd(), 'assets', 'cache', 'pexels');
-    const cachedPath = path.join(cacheDir, `pexels_${photo.id}.jpg`);
-    if (!fs.existsSync(cachedPath)) {
-      const downloaded = await imageService.downloadPhoto(photo);
-      fs.copyFileSync(downloaded, cachedPath);
-    }
-    return { path: cachedPath, id: photo.id };
-  }
-
-  // Fetch a hero photo for the intro slide
-  const heroPhoto = await fetchPhotoTracked(topic);
+  const heroPhoto = await fetchPhotoTracked(topic, category, usedIds);
   const heroPhotoPath = heroPhoto?.path || null;
 
   for (let i = 0; i < slides.length; i++) {
     const slide = slides[i];
 
+    // CTA: reuse previous gradient
     if (slide.type === 'cta') {
-      const prevGradient = gradientBuffers.length > 0 ? gradientBuffers[gradientBuffers.length - 1] : null;
-      if (prevGradient) {
-        const buf = await renderPhotoSlide(slide, category, i + 1, slides.length, prevGradient);
-        results.push(buf);
-      } else {
-        const buf = await renderPhotoSlide(slide, category, i + 1, slides.length, Buffer.alloc(0));
-        results.push(buf);
-      }
+      const bg = gradientBuffers[gradientBuffers.length - 1] || null;
+      results.push(bg
+        ? await renderPhotoSlide(slide, category, i + 1, slides.length, bg)
+        : await renderPhotoSlide(slide, category, i + 1, slides.length, Buffer.alloc(0))
+      );
       continue;
     }
 
-    let searchQuery = topic;
-    if (slide.photoQuery) {
-      searchQuery = slide.photoQuery;
-    } else if (slide.type === 'fact' && slide.object) {
-      searchQuery = slide.object;
-    }
+    // Determine search query
+    const searchQuery = slide.photoQuery || (slide.type === 'fact' && slide.object) || topic;
 
     let photoPath: string | null = null;
-
     if (i > 0) {
-      const tracked = await fetchPhotoTracked(searchQuery);
+      const tracked = await fetchPhotoTracked(String(searchQuery), category, usedIds);
       if (tracked) {
         photoPath = tracked.path;
       } else {
-        // Fallback to main topic
-        const fallback = await fetchPhotoTracked(topic);
+        const fallback = await fetchPhotoTracked(topic, category, usedIds);
         if (fallback) photoPath = fallback.path;
       }
     }
@@ -403,8 +255,7 @@ export async function renderPhotoCarousel(
     if (photoPath) {
       const gradientBuf = await addGradientOverlay(photoPath);
       gradientBuffers.push(gradientBuf);
-      const buf = await renderPhotoSlide(slide, category, i + 1, slides.length, gradientBuf);
-      results.push(buf);
+      results.push(await renderPhotoSlide(slide, category, i + 1, slides.length, gradientBuf));
     } else {
       const canvas = createCanvas(WIDTH, HEIGHT);
       const ctx = canvas.getContext('2d');
@@ -412,8 +263,7 @@ export async function renderPhotoCarousel(
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
       const fallbackBuf = canvas.toBuffer('image/png');
       gradientBuffers.push(fallbackBuf);
-      const buf = await renderPhotoSlide(slide, category, i + 1, slides.length, fallbackBuf);
-      results.push(buf);
+      results.push(await renderPhotoSlide(slide, category, i + 1, slides.length, fallbackBuf));
     }
   }
 
