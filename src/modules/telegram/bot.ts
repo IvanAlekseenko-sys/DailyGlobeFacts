@@ -40,7 +40,7 @@ function getMainKeyboard(): InlineKeyboard {
 function formatPost(post: Post): string {
   const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
   const captionPreview = post.caption
-    ? `\n📝 Caption (v${post.caption_version}):\n${post.caption.substring(0, 200)}${post.caption.length > 200 ? '...' : ''}`
+    ? `\n📝 Caption (v${post.caption_version}):\n${post.caption}`
     : '\n📝 Caption: not generated';
   const tags = post.hashtags?.length ? `\n🏷 ${post.hashtags.slice(0, 5).join(', ')}${post.hashtags.length > 5 ? ` +${post.hashtags.length - 5}` : ''}` : '';
   return [
