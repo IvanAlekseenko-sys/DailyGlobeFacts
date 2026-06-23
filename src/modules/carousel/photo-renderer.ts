@@ -131,44 +131,53 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
 
 function drawPhotoIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string, accent: string) {
   const cleanHeadline = headline.toUpperCase().substring(0, 40);
-  let size = 72;
-  ctx.font = font.hero(size);
-  let lines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
-  let h = lines.length * size * 1.15;
 
-  while (h > 250 && size > 36) {
-    size -= 4;
-    ctx.font = font.hero(size);
-    lines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
-    h = lines.length * size * 1.15;
+  // Location name — HERO element, largest text, white
+  const objText = object.toUpperCase();
+  let objSize = 48;
+  ctx.font = font.hero(objSize);
+  let objLines = wrapText(ctx, objText, SAFE_WIDTH);
+  let objH = objLines.length * objSize * 1.15;
+  while (objH > 180 && objSize > 28) {
+    objSize -= 4;
+    ctx.font = font.hero(objSize);
+    objLines = wrapText(ctx, objText, SAFE_WIDTH);
+    objH = objLines.length * objSize * 1.15;
   }
 
-  const objSize = 28;
-  const objText = object.toUpperCase();
-  ctx.font = font.branding.replace('18', `${objSize}`);
-  const objH = objSize * 1.3;
-  const gap = 30;
+  // Hook headline — secondary, accent color
+  let hookSize = 36;
+  ctx.font = font.hero(hookSize);
+  let hookLines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
+  let hookH = hookLines.length * hookSize * 1.15;
 
-  const totalH = objH + gap + h;
-  const startY = HEIGHT - 350;
+  const gap = 25;
+  const totalH = objH + gap + hookH;
 
-  // Location name — large, prominent, accent color (NOT a pill)
-  ctx.font = font.branding.replace('18', `${objSize}`);
-  ctx.fillStyle = accent;
-  ctx.textAlign = 'center';
-  ctx.fillText(objText, CENTER_X, startY);
+  // Dynamic: if total text is tall, push higher; ensure gap to swipe indicator
+  const minSwipeGap = 100;
+  const maxBottom = HEIGHT - 100 - minSwipeGap;
+  const startY = Math.min(HEIGHT - 350, maxBottom - totalH);
 
-  // Hero headline — largest element, white
-  ctx.font = font.hero(size);
+  // Location name — white, ExtraBold, HERO status
+  ctx.font = font.hero(objSize);
   ctx.fillStyle = '#FFFFFF';
-  let y = startY + objH + gap;
-  for (const l of lines) { ctx.fillText(l, CENTER_X, y); y += size * 1.15; }
+  ctx.textAlign = 'center';
+  let y = startY;
+  for (const l of objLines) { ctx.fillText(l, CENTER_X, y); y += objSize * 1.15; }
 
-  // Swipe indicator — subtle at bottom
+  // Hook headline — accent color, smaller
+  ctx.font = font.hero(hookSize);
+  ctx.fillStyle = accent;
+  y += gap;
+  for (const l of hookLines) { ctx.fillText(l, CENTER_X, y); y += hookSize * 1.15; }
+
+  // Swipe indicator — always below content with dynamic gap
+  const swipeY = Math.max(y + 40, HEIGHT - 100);
   ctx.font = `400 16px Montserrat, sans-serif`;
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.textAlign = 'center';
-  ctx.fillText('SWIPE FOR MORE →', CENTER_X, HEIGHT - 100);
+  ctx.fillText('SWIPE FOR MORE →', CENTER_X, swipeY);
 }
 
 function drawPhotoFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, object: string, slideNum: number) {
@@ -209,19 +218,31 @@ function drawPhotoFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasi
 
 function drawPhotoCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
   // Strong dark overlay for CTA readability
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, HEIGHT / 2 - 120, WIDTH, 240);
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, HEIGHT / 2 - 160, WIDTH, 380);
 
   const cy = HEIGHT / 2;
 
+  // Subtitle — draws from content journey
+  ctx.font = `400 22px Montserrat, sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.textAlign = 'center';
+  ctx.fillText('DISCOVER MORE PLACES LIKE THIS', CENTER_X, cy - 70);
+
+  // Main CTA
   ctx.font = font.hero(48);
   ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
   ctx.fillText('FOLLOW', CENTER_X, cy - 10);
 
-  ctx.font = font.hero(48);
+  // Handle
+  ctx.font = font.hero(42);
   ctx.fillStyle = accent;
-  ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, cy + 55);
+  ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, cy + 50);
+
+  // Daily frequency hint
+  ctx.font = `400 18px Montserrat, sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillText('NEW HIDDEN PLACES EVERY DAY', CENTER_X, cy + 100);
 }
 
 // Main render function for photo-based slides
