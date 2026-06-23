@@ -18,6 +18,8 @@ export interface Post {
   headline: string;
   description: string | null;
   body: string;
+  caption: string | null;
+  caption_version: number;
   hashtags: string[];
   slides: SlideContent[];
   image_urls: string[];
@@ -57,6 +59,8 @@ export interface CreatePostDto {
   headline: string;
   description?: string;
   body: string;
+  caption?: string;
+  caption_version?: number;
   hashtags?: string[];
   slides: SlideContent[];
   source_name?: string;
@@ -97,5 +101,20 @@ export interface GenerationLog {
   total_tokens: number | null;
   total_cost_usd: number | null;
   error_message: string | null;
+  created_at: string;
+}
+
+export interface PostCaption {
+  id: string;
+  post_id: string;
+  version: number;
+  caption: string;
+  hashtags: string[];
+  hook_score: number | null;
+  openai_model: string | null;
+  prompt_version: string | null;
+  token_count: number | null;
+  generation_cost_usd: number | null;
+  is_active: boolean;
   created_at: string;
 }

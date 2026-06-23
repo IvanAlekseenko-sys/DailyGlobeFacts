@@ -2,6 +2,7 @@ import { Bot, Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../config/index.js';
 import { generateBatch } from '../generator/generator.service.js';
 import { contentService } from '../content/content.service.js';
+import { captionService } from '../content/caption.service.js';
 import { carouselService } from '../carousel/carousel.service.js';
 import { Post } from '../content/content.types.js';
 import { logger } from '../../utils/logger.js';
@@ -38,6 +39,10 @@ function getMainKeyboard(): InlineKeyboard {
 
 function formatPost(post: Post): string {
   const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
+  const captionPreview = post.caption
+    ? `\n📝 Caption (v${post.caption_version}):\n${post.caption.substring(0, 200)}${post.caption.length > 200 ? '...' : ''}`
+    : '\n📝 Caption: not generated';
+  const tags = post.hashtags?.length ? `\n🏷 ${post.hashtags.slice(0, 5).join(', ')}${post.hashtags.length > 5 ? ` +${post.hashtags.length - 5}` : ''}` : '';
   return [
     `*${post.headline}*`,
     '',
@@ -48,6 +53,8 @@ function formatPost(post: Post): string {
     `🤖 ${post.openai_model}`,
     `🔢 ${post.token_count || 0} tokens`,
     `💰 ${cost}`,
+    captionPreview,
+    tags,
     `🆔 \`${post.id}\``,
   ].filter(Boolean).join('\n');
 }
@@ -157,6 +164,7 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
       reply_markup: new InlineKeyboard()
         .text('👁 Preview', `preview:${post.id}`)
         .text('🔨 Render', `render:${post.id}`)
+        .text('📝 Caption', `caption:${post.id}`)
         .row()
         .text('✅ Approve', `approve:${post.id}`)
         .text('❌ Reject', `reject:${post.id}`)
@@ -260,6 +268,44 @@ bot.callbackQuery(/^reject:(.+)$/, async (ctx) => {
         .text('📋 List', 'cmd_list_draft'),
     });
   } catch (error) {
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Caption via button
+bot.callbackQuery(/^caption:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('Генерирую caption...');
+
+  try {
+    const post = await contentService.getById(postId);
+    if (!post) return ctx.reply('Пост не найден.');
+
+    const caption = await captionService.generate(post);
+
+    const lines = [
+      `📝 Caption v${caption.version}:`,
+      '',
+      caption.caption,
+      '',
+      `🏷 ${caption.hashtags.join(', ')}`,
+      `⭐ Hook score: ${caption.hook_score || '?'}`,
+      `💰 $${(caption.generation_cost_usd || 0).toFixed(4)}`,
+    ];
+
+    return ctx.reply(lines.join('\n'), {
+      reply_markup: new InlineKeyboard()
+        .text('🔄 Regenerate', `caption:${postId}`)
+        .text('👁 Preview', `preview:${postId}`)
+        .row()
+        .text('🔨 Render', `render:${postId}`)
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    logger.error({ error, postId }, 'Caption failed');
     return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 });

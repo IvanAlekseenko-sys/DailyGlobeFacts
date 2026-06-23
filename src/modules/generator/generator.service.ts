@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { config } from '../../config/index.js';
 import { contentService } from '../content/content.service.js';
+import { captionService } from '../content/caption.service.js';
 import { Post, SlideContent } from '../content/content.types.js';
 import { SYSTEM_PROMPT, buildUserPrompt } from './prompts.js';
 import { v4 as uuid } from 'uuid';
@@ -190,7 +191,6 @@ async function generateSingle(
       headline: parsed.headline,
       description: parsed.description,
       body: parsed.description || '',
-      hashtags: parsed.hashtags || [],
       slides,
       source_name: parsed.source_name,
       source_url: parsed.source_url,
@@ -201,6 +201,13 @@ async function generateSingle(
       token_count: tokenCount,
       generation_cost_usd: costUsd,
     });
+
+    // Generate caption (independent from slides)
+    try {
+      await captionService.generate(post);
+    } catch (captionError) {
+      logger.error({ postId: post.id, error: captionError }, 'Caption generation failed (post saved without caption)');
+    }
 
     return post;
   } catch (error) {
