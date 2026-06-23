@@ -2,6 +2,31 @@
 
 All notable changes to DailyGlobeFacts.
 
+## [0.5.0] — 2026-06-23
+
+### Added
+- **Photo renderer wired into bot** — `carousel.service.ts` now uses `renderPhotoCarousel` when `PEXELS_API_KEY` is set; falls back to template renderer
+- **Telegram inline keyboard buttons** — `/start` shows main menu with Generate, List, Stats, Cost, Budget, Categories buttons
+- **Numbered post selection** — `/list` shows numbered buttons (1-10) — tap to select, no UUID copying needed on mobile
+- **Post action buttons** — each post gets Preview, Render, Approve, Reject inline buttons
+- **Bot menu commands** — registered via `setMyCommands` — "/" button shows command list in chat
+- **PEXELS_API_KEY** added to Railway variables
+
+### Changed
+- **Location name as content, not metadata** — intro slide: 28px bold accent text (NOT a pill badge); hierarchy: LOCATION → HOOK → support
+- **Fact slides: no pill badge** — clean hero + support layout; viewer already knows the subject from slide 1
+- **Documentary-style headlines** — prompts rewritten for curiosity-driven, evocative hooks (BAD: "Stone Needles" → GOOD: "WHERE ROCKS GROW LIKE TREES")
+- **Stronger topic exclusion** — `getExistingTopics()` fetches all non-rejected topics; prompt shows `DO NOT USE` list; topic uniqueness validated after generation
+- **Photo quality filter** — `EXCLUDED_PATTERNS` rejects airplane windows, selfies, interiors, tourists, road signs, stock watermarks
+- **Globe icon restored** — canvas-drawn outline globe (circle + equator + meridian), works on Linux
+- **Location pill removed from fact slides** — no repeated metadata tags; premium documentary feel
+
+### Fixed
+- **Duplicate topic generation** — 3x `/generate` producing same Danakil Depression; fixed with global topic exclusion + post-generation validation
+- **Emoji rendering on Linux** — removed non-renderable `🌍` emoji from branding; replaced with canvas-drawn globe
+- **`/list` missing IDs** — added post IDs to list output for easier copy-paste
+- **`carousel.service.ts` using template renderer** — now uses photo renderer when Pexels key available
+
 ## [0.4.1] — 2026-06-21
 
 ### Added

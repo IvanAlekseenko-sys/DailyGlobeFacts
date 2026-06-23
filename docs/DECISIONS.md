@@ -233,3 +233,61 @@ Every significant decision recorded with context and reasoning.
 - **Problem:** Center-crop includes too much empty sky at top. Subject (mountain, reef, desert) gets pushed to bottom half. Text overlays compete with sky instead of reinforcing subject.
 - **Decision:** Shift crop window down by 35% from center (sy = maxSy * 0.65). Redces top sky, keeps more of the primary subject in frame.
 - **Reasoning:** Geography photos typically have sky at top, subject at bottom. Cropping from top removes the least interesting part. Text overlays (which sit in the bottom third) reinforce the subject rather than competing with empty sky.
+
+---
+
+## D021: Location as content, not metadata badge
+
+- **Date:** 2026-06-23
+- **Status:** Accepted
+- **Previous approach:** Location shown as small accent pill badge (rounded rectangle, 18px) above hero text on every slide
+- **Problem:** Pill badge feels like a category tag, not the main subject. Users see "THE DEATH ZONE" but don't immediately connect it to Mount Everest. Repeated location tags on every slide create visual clutter.
+- **Decision:** 
+  - **Intro slide:** Location name as 28px bold accent text (NOT a pill badge) — prominent, clean, part of the content hierarchy: LOCATION → HOOK → support
+  - **Fact slides (2-5):** Remove location pill entirely. Clean hero + support layout. Viewer already knows the subject from slide 1.
+  - **Repeat location only when clarity genuinely requires it.**
+- **Reasoning:** Location is content, not metadata. The viewer should remember the place name first, facts second. Premium documentary feel. Repeated tags create "metadata badge" aesthetic that undermines brand quality.
+
+---
+
+## D022: Documentary-style headline prompts
+
+- **Date:** 2026-06-23
+- **Status:** Accepted
+- **Previous approach:** Headlines were factual ("Stone Needles Everywhere", "300+ Lives Lost", "125M Below Sea Level")
+- **Problem:** Factual headlines describe but don't create curiosity. Users scroll past because there's no emotional hook.
+- **Decision:** Rewrite SYSTEM_PROMPT for documentary/storytelling style. Include BAD/GOOD examples in prompt. Rule: "If your headline could appear in a Wikipedia infobox, it is NOT good enough." Headlines must feel like documentary titles — mysterious, evocative, curiosity-driven.
+- **Reasoning:** Documentary titles create the "What is this place?" reaction that drives swipes. Examples: "WHERE ROCKS GROW LIKE TREES" vs "Stone Needles Everywhere". Curiosity > accuracy in headlines; facts belong in support text.
+
+---
+
+## D023: Topic exclusion across all batches
+
+- **Date:** 2026-06-23
+- **Status:** Accepted
+- **Previous approach:** Only excluded countries within a batch (batchTopics). Global exclusion only covered published countries, not draft topics.
+- **Problem:** 3x `/generate` produced identical "Danakil Depression" posts. GPT ignored "Different from Ethiopia" instruction. Each `/generate 1` call started fresh with no topic history.
+- **Decision:** `getExistingTopics()` fetches ALL non-rejected topics from DB. Prompt shows `DO NOT use: Topic1, Topic2, Topic3...`. Topic uniqueness validated case-insensitively after generation — duplicates discarded.
+- **Reasoning:** GPT ignores vague exclusions. Showing an explicit list of forbidden topics with "NEVER reuse" instruction is significantly more effective. Post-generation validation is a safety net for when GPT still ignores the prompt.
+
+---
+
+## D024: Telegram inline keyboard UX
+
+- **Date:** 2026-06-23
+- **Status:** Accepted
+- **Previous approach:** All interactions via slash commands + manual UUID copy-paste
+- **Problem:** On mobile, selecting text from Telegram messages is unreliable. Users can't easily copy UUIDs. No visual menu — must memorize commands.
+- **Decision:** Inline keyboard buttons for all actions. `/start` shows main menu. `/list` shows numbered buttons (tap to select). Each post gets Preview/Render/Approve/Reject buttons. Registered menu commands via `setMyCommands`.
+- **Reasoning:** Inline buttons are the standard Telegram UX pattern for bots. Zero-copy interaction. Visual discoverability. Numbers for post selection eliminate UUID pain entirely.
+
+---
+
+## D025: Photo quality filter
+
+- **Date:** 2026-06-23
+- **Status:** Accepted
+- **Previous approach:** First Pexels result used directly regardless of content
+- **Problem:** Pexels sometimes returns airplane windows, selfies, tourist photos, or stock watermarks. These look unprofessional for a geography education account.
+- **Decision:** `EXCLUDED_PATTERNS` regex list filters photos by alt text: airplane/aircraft, selfie/portrait, interior/car, tourist/crowd, road sign, stock watermark. Filter applied before diversity selection. Fallback to unfiltered if all filtered results are used.
+- **Reasoning:** Geography carousels need landscape/nature photos, not lifestyle shots. Filtering at selection time is cheap and prevents most bad matches. Fallback ensures the carousel always renders even if all top results are filtered.

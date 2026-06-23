@@ -4,15 +4,15 @@ Instagram auto-posting system for educational geography content — real photogr
 
 ## Features
 
-- **Real photography** — Pexels API sources actual location photos (AI-generated fallback)
+- **Real photography** — Pexels API sources actual location photos (portrait orientation, cached locally)
 - **Photo-based rendering** — text overlaid on photos with gradient darkening for readability
 - **Template-based rendering** — alternative dark navy + world map template
-- **AI-powered content generation** — GPT-5.4-mini generates story-based carousels
-- **Telegram moderation** — review, approve, reject posts via Telegram bot
+- **AI-powered content generation** — GPT-5.4-mini generates documentary-style carousels
+- **Telegram bot** — inline keyboard buttons, numbered post selection, Preview/Render/Approve/Reject
 - **Budget control** — daily/monthly spending limits for OpenAI API
 - **Supabase Storage** — carousel images stored in cloud storage
-- **Deduplication** — unique countries and categories per batch
-- **Object label on every slide** — two-level hierarchy: subject identifier + hero headline
+- **Deduplication** — unique topics, countries, and categories across all batches
+- **Photo quality filter** — excludes airplane windows, selfies, tourists, stock watermarks
 
 ## Tech Stack
 
@@ -20,7 +20,7 @@ Instagram auto-posting system for educational geography content — real photogr
 - **AI:** OpenAI API (GPT-5.4-mini)
 - **Database:** Supabase (PostgreSQL)
 - **Storage:** Supabase Storage (ig-carousel bucket)
-- **Telegram:** grammy
+- **Telegram:** grammy (inline keyboards, callback queries)
 - **Rendering:** node-canvas (native, no browser)
 - **Image sourcing:** Pexels API (portrait photos, cached locally)
 - **Fonts:** Montserrat ExtraBold/Bold/Regular (bundled TTF)
@@ -31,15 +31,15 @@ Instagram auto-posting system for educational geography content — real photogr
 
 Each carousel covers ONE location with ONE story (6 slides):
 
-1. **Hook** — curiosity-driven headline (2-5 words, ALL CAPS)
-2. **Fact slides (×4)** — object label + hero headline + support sentence
+1. **Intro** — Location name (28px accent) + curiosity hook (72px white)
+2. **Fact slides (×4)** — Hero headline + support sentence (no location tags)
 3. **CTA** — FOLLOW @DAILYGLOBEFACTS
 
 Content rules:
-- Always identify the subject with an object label
+- Documentary-style headlines — curiosity-driven, evocative, not factual
 - Hero text: specific numbers, records, surprising facts
 - Support text: one sentence explanation
-- No generic facts — every slide must trigger "I didn't know that"
+- Location is content, not metadata — memorable place name first, facts second
 - Categories: geography, history, culture, economy, science, demography, records
 
 ## Carousel Design
@@ -47,11 +47,11 @@ Content rules:
 ### Photo-based (primary)
 - Real photographs from Pexels API as background
 - Gradient overlays (top + bottom) for text readability
-- Object label: small, accent color, above hero headline
-- Hero headline: ExtraBold 64-80px, white
-- Support text: Regular 30px, 80% white opacity
+- **Intro slide:** Location name (28px bold accent) + hero hook (72px white)
+- **Fact slides:** Hero headline (64px white) + support text (30px, 80% opacity)
+- Globe outline icon in branding (canvas-drawn, Linux-compatible)
 - Slide counter: bottom-right, 35% opacity
-- Branding: top-left, 80% opacity
+- SWIPE FOR MORE → indicator: bottom-center, 45% opacity
 
 ### Template-based (alternative)
 - Dark navy (#0d1b2a) + world map silhouette
@@ -107,16 +107,17 @@ Auto-deploys on git push to `main`.
 
 | Command | Description |
 |---------|-------------|
-| `/start` | Show help |
+| `/start` | Main menu with inline keyboard buttons |
 | `/generate [count]` | Generate posts (default: 1) |
-| `/list` | List draft posts |
-| `/list rendered` | List ready-to-publish posts |
+| `/list [status]` | List posts with numbered selection buttons |
 | `/preview <id>` | Preview carousel slides |
 | `/render <id>` | Build carousel and upload to Storage |
 | `/stats` | Show statistics |
 | `/categories` | Show category balance |
 | `/cost` | Show OpenAI expenses |
 | `/budget` | Show budget limits |
+
+All commands also accessible via inline keyboard buttons (no typing needed).
 
 ## Project Structure
 
@@ -133,12 +134,16 @@ DailyGlobeFacts/
 │   │   └── migrations/             # SQL migrations
 │   ├── modules/
 │   │   ├── content/                # CRUD for posts
-│   │   ├── generator/              # OpenAI generation
+│   │   ├── generator/
+│   │   │   ├── generator.service.ts # OpenAI generation
+│   │   │   └── prompts.ts          # Documentary-style prompts
 │   │   ├── carousel/
 │   │   │   ├── renderer.ts         # Template-based renderer
 │   │   │   ├── photo-renderer.ts   # Photo-based renderer
-│   │   │   └── image.service.ts    # Pexels API integration
-│   │   └── telegram/               # Bot commands
+│   │   │   ├── image.service.ts    # Pexels API + quality filter
+│   │   │   └── carousel.service.ts # Orchestrator (photo/template)
+│   │   └── telegram/
+│   │       └── bot.ts              # Inline keyboard bot
 │   └── utils/
 │       └── logger.ts               # Pino logger
 ├── assets/
@@ -153,7 +158,7 @@ DailyGlobeFacts/
 │   ├── AI_CONTEXT.md
 │   ├── DEPLOYMENT.md
 │   ├── ROADMAP.md
-│   └── DECISIONS.md               # Architectural decisions log
+│   └── DECISIONS.md               # 25 architectural decisions
 └── CHANGELOG.md
 ```
 
