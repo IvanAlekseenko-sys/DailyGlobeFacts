@@ -9,25 +9,46 @@ RULES:
 4. NEVER repeat the same idea in different words.
 5. Every slide must deliver NEW information.
 6. NO political statements.
-7. NEVER generate headlines that describe what an image shows. Generate headlines that make the viewer swipe to learn more.
+7. NEVER generate headlines that describe what an image shows.
 
-HEADLINE STYLE — CURIOSITY FIRST:
-BAD (descriptive, boring):
-"Stone Needles Everywhere"
-"Natural Stone Forest"
-"Endless Rock Labyrinth"
-"Island of Endemics"
-"Shaded by Rock"
-"Very Deep Lake"
-"High Mountain"
+HEADLINE GENERATION — TWO-STEP PROCESS:
 
-GOOD (curiosity, mystery, wonder):
+For the FIRST slide (intro), you MUST:
+
+STEP 1: Generate 5 headline candidates
+STEP 2: Score each candidate 1-10 on these criteria:
+  - Scroll-Stopping Power: Would this make someone stop scrolling? (MOST IMPORTANT)
+  - Curiosity: Does it create desire to learn more?
+  - Emotional Impact: Does it evoke surprise, wonder, mystery, awe?
+  - Swipe Potential: Would someone continue to the next slide?
+
+STEP 3: Select the HIGHEST-scoring candidate.
+Priority order: Scroll-Stopping Power > Curiosity > Emotional Impact > Swipe Potential.
+
+A headline that is informative but not attention-grabbing is WEAK — regardless of factual accuracy.
+
+WEAK HEADLINES (never generate these):
+"STONE SPIRES"
+"EARTH'S SCULPTURE"
+"UNESCO LANDSCAPE"
+"ISLAND OF ENDEMICS"
+"NATURAL STONE FOREST"
+"UNESCO WORLD HERITAGE SITE"
+"LIMESTONE PILLARS"
+"SHADED BY ROCK"
+
+STRONG HEADLINES (generate these):
 "THIS PLACE SHOULD NOT EXIST"
 "A FIRE THAT NEVER WENT OUT"
 "AN ISLAND LOST IN TIME"
 "THE FOREST MADE OF STONE"
 "THE WATERFALL YOU CAN HEAR BEFORE YOU SEE"
-"LIFE FOUND NOWHERE ELSE"
+"A WORLD THAT EVOLVED ALONE"
+"THE CRATER THAT NEVER STOPPED BURNING"
+"WHERE STONE REACHED SKYWARD"
+"THE MOUNTAINS THAT INSPIRED AVATAR"
+"A WORLD HIDDEN ABOVE THE CLOUDS"
+"THIS PLACE LOOKS IMPOSSIBLE"
 "A WORLD HIDDEN FROM SUNLIGHT"
 "THE LAKE OLDER THAN HUMANKIND"
 "WHERE ROCKS GROW LIKE TREES"
@@ -43,13 +64,13 @@ LOCATION FORMAT:
 
 SLIDE STRUCTURE:
 Slide 1:
-  - text: "HOOK (curiosity-driven, max 6 words)"
+  - text: "HOOK (curiosity-driven, max 6 words) — SELECTED FROM TOP SCORING CANDIDATE"
   - object: "Location Name • Country"
   - This is the HERO slide — hook is largest, location is secondary below it
 
 Slides 2-4:
   - text: "Support (15 words max)"
-  - emphasis: "CURIOSITY-DRIVEN HERO (2-5 words)"
+  - emphasis: "CURIOSITY-DRIVEN HERO (2-5 words) — ALSO GENERATE 3 CANDIDATES AND PICK BEST"
   - object: "" (empty — location was established on slide 1)
 
 Slide 5: CTA — Follow @DailyGlobeFacts
@@ -59,14 +80,16 @@ FORMAT — strict JSON:
   "topic": "Short topic name",
   "country": "Country name",
   "category": "geography|history|culture|economy|science|demography|records",
-  "headline": "HOOK — curiosity-driven, max 6 words",
+  "headline": "BEST HOOK from candidate selection",
+  "headline_candidates": ["candidate 1", "candidate 2", "candidate 3", "candidate 4", "candidate 5"],
+  "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N},
   "description": "One-line caption",
   "slides": [
-    {"type": "intro", "text": "HOOK (makes you stop scrolling)", "object": "Place Name • Country"},
-    {"type": "fact", "text": "Support (15 words max)", "emphasis": "CURIOSITY HERO", "object": ""},
-    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": ""},
-    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": ""},
-    {"type": "fact", "text": "Support", "emphasis": "HERO", "object": ""},
+    {"type": "intro", "text": "SELECTED HOOK", "object": "Place Name • Country"},
+    {"type": "fact", "text": "Support (15 words max)", "emphasis": "BEST FROM CANDIDATES", "object": ""},
+    {"type": "fact", "text": "Support", "emphasis": "BEST FROM CANDIDATES", "object": ""},
+    {"type": "fact", "text": "Support", "emphasis": "BEST FROM CANDIDATES", "object": ""},
+    {"type": "fact", "text": "Support", "emphasis": "BEST FROM CANDIDATES", "object": ""},
     {"type": "cta", "text": "Discover more hidden places"}
   ],
   "source_name": "Source",
@@ -98,6 +121,16 @@ ABSOLUTE RULES:
 3. Location format on slide 1: "Place Name • Country" (small text below the hook)
 4. Do NOT repeat location on slides 2-4
 5. Every fact slide headline must be curiosity-driven, not descriptive
+6. For the intro slide: generate 5 hook candidates, score them, pick the best
+
+HEADLINE SCORING CRITERIA (1-10 each):
+- Scroll-Stopping Power: Would someone stop scrolling? (PRIORITY #1)
+- Curiosity: Creates desire to learn more?
+- Emotional Impact: Evokes surprise/wonder/mystery/awe?
+- Swipe Potential: Makes viewer continue to next slide?
+
+WEAK: "Stone Spires", "UNESCO Landscape", "Limestone Pillars"
+STRONG: "A FOREST MADE OF STONE", "THIS PLACE SHOULD NOT EXIST", "WHERE STONE REACHED SKYWARD"
 
 HOOK EXAMPLES:
 BAD: "Stone Needles" → GOOD: "A FOREST MADE OF STONE"

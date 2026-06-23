@@ -148,7 +148,18 @@ async function generateSingle(
     const content = completion.choices[0]?.message?.content;
     if (!content) throw new Error('Empty response from OpenAI');
 
-    const parsed = JSON.parse(content) as GeneratedPost;
+    const parsed = JSON.parse(content) as GeneratedPost & { headline_candidates?: string[]; headline_scores?: Record<string, number> };
+
+    // Log headline selection for debugging
+    if (parsed.headline_candidates) {
+      logger.info({
+        batchId,
+        index,
+        headline: parsed.headline,
+        candidates: parsed.headline_candidates,
+        scores: parsed.headline_scores,
+      }, 'Headline selection');
+    }
 
     // Validate country uniqueness within batch
     if (batchCountries.includes(parsed.country)) {
