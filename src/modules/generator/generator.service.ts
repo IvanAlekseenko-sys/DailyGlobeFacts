@@ -216,3 +216,88 @@ async function generateSingle(
     return null;
   }
 }
+
+export async function regenerateHooks(post: Post): Promise<Post | null> {
+  const model = getModel();
+  const promptVersion = getPromptVersion();
+
+  const hookPrompt = `Regenerate headlines for an existing Instagram carousel about "${post.topic}" in ${post.country || 'unknown country'}.
+
+Category: ${post.category}
+Current headline: ${post.headline}
+
+Existing facts (keep the same topics, just improve the headlines):
+${post.slides.filter(s => s.type === 'fact').map((s, i) => `${i + 1}. Hero: "${s.emphasis}" — Fact: "${s.text}"`).join('\n')}
+
+RULES:
+1. Generate 5-10 hook candidates for the intro slide, score with weighted formula (Scroll-Stopping×2 + Curiosity×2 + Emotion×1 + Swipe×1), pick best
+2. Generate 3 headline candidates for each fact slide, pick best
+3. Keep the same fact text and location — only improve headlines
+4. Location format: "${post.topic} • ${post.country || ''}"
+
+Return ONLY valid JSON matching this format:
+{
+  "headline": "BEST HOOK",
+  "headline_candidates": ["c1", "c2", "c3", "c4", "c5"],
+  "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N, "weighted_total": N},
+  "slides": [
+    {"type": "intro", "text": "HOOK", "object": "${post.topic} • ${post.country || ''}"},
+    {"type": "fact", "text": "existing fact text", "emphasis": "IMPROVED HERO", "object": ""},
+    ...
+    {"type": "cta", "text": "Discover more hidden places"}
+  ]
+}`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model,
+      max_completion_tokens: 1500,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: hookPrompt },
+      ],
+      response_format: { type: 'json_object' },
+    });
+
+    const content = completion.choices[0]?.message?.content;
+    if (!content) throw new Error('Empty response');
+
+    const parsed = JSON.parse(content) as any;
+
+    if (parsed.headline_candidates) {
+      logger.info({
+        postId: post.id,
+        headline: parsed.headline,
+        candidates: parsed.headline_candidates,
+        scores: parsed.headline_scores,
+      }, 'Hooks regenerated');
+    }
+
+    // Update post
+    const slides = parsed.slides || post.slides;
+    const newHeadline = parsed.headline || post.headline;
+
+    const tokenCount = completion.usage?.total_tokens || 0;
+    const costUsd = calculateCost(model, completion.usage?.prompt_tokens || 0, completion.usage?.completion_tokens || 0);
+
+    await contentService.update(post.id, {
+      headline: newHeadline,
+      slides,
+    });
+
+    // Regenerate caption with new hooks
+    const updatedPost = await contentService.getById(post.id);
+    if (updatedPost) {
+      try {
+        await captionService.generate(updatedPost);
+      } catch (e) {
+        logger.error({ postId: post.id, error: e }, 'Caption regeneration after hooks failed');
+      }
+    }
+
+    return await contentService.getById(post.id);
+  } catch (error) {
+    logger.error({ error, postId: post.id }, 'Failed to regenerate hooks');
+    return null;
+  }
+}

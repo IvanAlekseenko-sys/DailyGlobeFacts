@@ -1,6 +1,6 @@
 import { Bot, Context, InputFile, InlineKeyboard } from 'grammy';
 import { config } from '../../config/index.js';
-import { generateBatch } from '../generator/generator.service.js';
+import { generateBatch, regenerateHooks } from '../generator/generator.service.js';
 import { contentService } from '../content/content.service.js';
 import { captionService } from '../content/caption.service.js';
 import { carouselService } from '../carousel/carousel.service.js';
@@ -148,7 +148,7 @@ bot.callbackQuery('cmd_list_draft', async (ctx) => {
   return ctx.reply(lines.join('\n'), { reply_markup: buttons });
 });
 
-// Handle numbered post selection
+// Handle numbered post selection — Full Draft Review Page
 bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
@@ -157,21 +157,57 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
   const post = await contentService.getById(postId);
   if (!post) return ctx.reply('Пост не найден.');
 
-  return ctx.reply(
-    formatPost(post),
-    {
-      parse_mode: 'Markdown',
-      reply_markup: new InlineKeyboard()
-        .text('👁 Preview', `preview:${post.id}`)
-        .text('🔨 Render', `render:${post.id}`)
-        .text('📝 Caption', `caption:${post.id}`)
-        .row()
-        .text('✅ Approve', `approve:${post.id}`)
-        .text('❌ Reject', `reject:${post.id}`)
-        .row()
-        .text('📋 Back to List', 'cmd_list_draft'),
+  // 1. Send cover slide
+  try {
+    const buffers = await carouselService.renderPreview(postId);
+    if (buffers.length > 0) {
+      await ctx.replyWithPhoto(
+        new InputFile(buffers[0], 'cover.png'),
+        { caption: `Слайд 1/${buffers.length}` }
+      );
     }
-  );
+  } catch (e) {
+    logger.warn({ postId }, 'Could not render cover slide');
+  }
+
+  // 2. Send review summary
+  const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
+  const captionBlock = post.caption
+    ? `📝 Caption (v${post.caption_version}):\n${post.caption}`
+    : '📝 Caption: не сгенерирован';
+
+  const hashtags = post.hashtags?.length
+    ? `🏷 ${post.hashtags.join(', ')}`
+    : '🏷 нет хэштегов';
+
+  const summary = [
+    `*${post.headline}*`,
+    '',
+    `📍 ${post.topic}${post.country ? ', ' + post.country : ''}`,
+    `📁 ${post.category} | 📊 ${post.status}`,
+    `🤖 ${post.openai_model} | 💰 ${cost}`,
+    `📑 ${post.slides?.length || 0} слайдов`,
+    '',
+    captionBlock,
+    '',
+    hashtags,
+  ].join('\n');
+
+  // 3. Send review page with full action buttons
+  await ctx.reply(summary, {
+    parse_mode: 'Markdown',
+    reply_markup: new InlineKeyboard()
+      .text('🔄 Regenerate Caption', `caption:${post.id}`)
+      .text('🔄 Regenerate Hooks', `regenhooks:${post.id}`)
+      .row()
+      .text('👁 All Slides', `preview:${post.id}`)
+      .text('🔨 Render & Upload', `render:${post.id}`)
+      .row()
+      .text('✅ Approve', `approve:${post.id}`)
+      .text('❌ Reject', `reject:${post.id}`)
+      .row()
+      .text('📋 Back to List', 'cmd_list_draft'),
+  });
 });
 
 // Preview via button
@@ -313,6 +349,39 @@ bot.callbackQuery(/^caption:(.+)$/, async (ctx) => {
     });
   } catch (error) {
     logger.error({ error, postId }, 'Caption failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
+// Regenerate hooks via button
+bot.callbackQuery(/^regenhooks:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('🔄 Перегенерирую заголовки...');
+
+  try {
+    const post = await contentService.getById(postId);
+    if (!post) return ctx.reply('Пост не найден.');
+
+    const updated = await regenerateHooks(post);
+    if (!updated) return ctx.reply('Ошибка перегенерации.');
+
+    return ctx.reply(
+      `✅ Заголовки обновлены!\n\n*${updated.headline}*`,
+      {
+        parse_mode: 'Markdown',
+        reply_markup: new InlineKeyboard()
+          .text('👁 All Slides', `preview:${postId}`)
+          .text('📝 Caption', `caption:${postId}`)
+          .row()
+          .text('🔙 Review', `select:${postId}`)
+          .text('📋 List', 'cmd_list_draft'),
+      }
+    );
+  } catch (error) {
+    logger.error({ error, postId }, 'Regen hooks failed');
     return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 });
