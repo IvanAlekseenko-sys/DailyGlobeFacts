@@ -3,11 +3,27 @@ import { Post, CreatePostDto, UpdatePostDto, PostStatus } from './content.types.
 import { logger } from '../../utils/logger.js';
 
 export class ContentService {
+  private knownColumns = new Set([
+    'topic', 'country', 'category', 'headline', 'description', 'body',
+    'fun_fact', 'caption', 'caption_version', 'engagement_question',
+    'hashtags', 'slides', 'source_name', 'source_url',
+    'openai_model', 'prompt_version', 'batch_id', 'batch_index',
+    'token_count', 'generation_cost_usd',
+  ]);
+
   async create(data: CreatePostDto): Promise<Post> {
+    // Strip unknown columns to survive missing migration columns
+    const safeData: Record<string, any> = {};
+    for (const [key, val] of Object.entries(data)) {
+      if (this.knownColumns.has(key) && val !== undefined) {
+        safeData[key] = val;
+      }
+    }
+
     const { data: post, error } = await supabase
       .from('posts')
       .insert({
-        ...data,
+        ...safeData,
         status: 'draft',
         generated_at: new Date().toISOString(),
       })
@@ -15,7 +31,7 @@ export class ContentService {
       .single();
 
     if (error) {
-      logger.error({ error, data }, 'Failed to create post');
+      logger.error({ error, data: safeData }, 'Failed to create post');
       throw error;
     }
     return post as Post;
