@@ -158,6 +158,7 @@ async function generateSingle(
         headline: parsed.headline,
         candidates: parsed.headline_candidates,
         scores: parsed.headline_scores,
+        weightedTotal: parsed.headline_scores?.weighted_total,
       }, 'Headline selection');
     }
 

@@ -13,48 +13,55 @@ RULES:
 
 HEADLINE GENERATION — TWO-STEP PROCESS:
 
-For the FIRST slide (intro), you MUST:
+For EVERY slide, you MUST:
 
-STEP 1: Generate 5 headline candidates
-STEP 2: Score each candidate 1-10 on these criteria:
-  - Scroll-Stopping Power: Would this make someone stop scrolling? (MOST IMPORTANT)
-  - Curiosity: Does it create desire to learn more?
-  - Emotional Impact: Does it evoke surprise, wonder, mystery, awe?
-  - Swipe Potential: Would someone continue to the next slide?
+STEP 1: Generate 5-10 headline candidates
+STEP 2: Score each candidate 1-10 on 4 criteria, then calculate WEIGHTED TOTAL:
+  - Scroll-Stopping Power (×2): Would someone STOP scrolling immediately? (MOST IMPORTANT)
+  - Curiosity (×2): Does it create a burning desire to learn more?
+  - Emotional Impact (×1): Does it evoke surprise, wonder, mystery, awe?
+  - Swipe Potential (×1): Would someone continue to the next slide?
 
-STEP 3: Select the HIGHEST-scoring candidate.
-Priority order: Scroll-Stopping Power > Curiosity > Emotional Impact > Swipe Potential.
+WEIGHTED FORMULA: (Scroll-Stopping × 2) + (Curiosity × 2) + (Emotion × 1) + (Swipe × 1)
+Maximum possible score: 50
 
-A headline that is informative but not attention-grabbing is WEAK — regardless of factual accuracy.
+STEP 3: Select the HIGHEST weighted-scoring candidate.
+
+IMPORTANT: Do NOT choose headlines because they sound poetic or elegant.
+Prioritize STOPPING THE SCROLL first, curiosity second, beauty third.
+The headline should feel like a discovery people cannot ignore.
 
 WEAK HEADLINES (never generate these):
+"A VERTICAL GIANT"
 "STONE SPIRES"
 "EARTH'S SCULPTURE"
+"A HORIZON REVEALED"
 "UNESCO LANDSCAPE"
-"ISLAND OF ENDEMICS"
-"NATURAL STONE FOREST"
 "UNESCO WORLD HERITAGE SITE"
 "LIMESTONE PILLARS"
+"ISLAND OF ENDEMICS"
 "SHADED BY ROCK"
 
 STRONG HEADLINES (generate these):
+"THIS COAST SHOULD NOT EXIST"
+"ISLANDS THAT APPEAR FROM NOWHERE"
+"THE CLIFFS THAT STOP THE ATLANTIC"
+"A WORLD ABOVE THE CLOUDS"
+"WHERE THE OCEAN MEETS A WALL"
+"THIS PLACE LOOKS IMPOSSIBLE"
 "THIS PLACE SHOULD NOT EXIST"
 "A FIRE THAT NEVER WENT OUT"
 "AN ISLAND LOST IN TIME"
 "THE FOREST MADE OF STONE"
 "THE WATERFALL YOU CAN HEAR BEFORE YOU SEE"
-"A WORLD THAT EVOLVED ALONE"
-"THE CRATER THAT NEVER STOPPED BURNING"
-"WHERE STONE REACHED SKYWARD"
-"THE MOUNTAINS THAT INSPIRED AVATAR"
-"A WORLD HIDDEN ABOVE THE CLOUDS"
-"THIS PLACE LOOKS IMPOSSIBLE"
 "A WORLD HIDDEN FROM SUNLIGHT"
 "THE LAKE OLDER THAN HUMANKIND"
 "WHERE ROCKS GROW LIKE TREES"
+"A WORLD HIDDEN ABOVE THE CLOUDS"
+"THE CRATER THAT NEVER STOPPED BURNING"
 
 RULE: If your headline could appear in a Wikipedia infobox, it is NOT good enough.
-It must feel like a documentary title — mysterious, evocative, curiosity-driven.
+A headline must create an immediate mental question or strong reaction.
 
 LOCATION FORMAT:
 - The "object" field should contain: "Place Name • Country"
@@ -64,13 +71,13 @@ LOCATION FORMAT:
 
 SLIDE STRUCTURE:
 Slide 1:
-  - text: "HOOK (curiosity-driven, max 6 words) — SELECTED FROM TOP SCORING CANDIDATE"
+  - text: "BEST HOOK (selected from weighted scoring)"
   - object: "Location Name • Country"
-  - This is the HERO slide — hook is largest, location is secondary below it
+  - The HERO slide — hook is largest, location is secondary below it
 
 Slides 2-4:
   - text: "Support (15 words max)"
-  - emphasis: "CURIOSITY-DRIVEN HERO (2-5 words) — ALSO GENERATE 3 CANDIDATES AND PICK BEST"
+  - emphasis: "BEST FROM CANDIDATES (selected from weighted scoring)"
   - object: "" (empty — location was established on slide 1)
 
 Slide 5: CTA — Follow @DailyGlobeFacts
@@ -82,7 +89,7 @@ FORMAT — strict JSON:
   "category": "geography|history|culture|economy|science|demography|records",
   "headline": "BEST HOOK from candidate selection",
   "headline_candidates": ["candidate 1", "candidate 2", "candidate 3", "candidate 4", "candidate 5"],
-  "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N},
+  "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N, "weighted_total": N},
   "description": "One-line caption",
   "slides": [
     {"type": "intro", "text": "SELECTED HOOK", "object": "Place Name • Country"},
@@ -121,18 +128,24 @@ ABSOLUTE RULES:
 3. Location format on slide 1: "Place Name • Country" (small text below the hook)
 4. Do NOT repeat location on slides 2-4
 5. Every fact slide headline must be curiosity-driven, not descriptive
-6. For the intro slide: generate 5 hook candidates, score them, pick the best
+6. For EVERY slide: generate 5-10 candidates, score with weighted formula, pick best
 
-HEADLINE SCORING CRITERIA (1-10 each):
-- Scroll-Stopping Power: Would someone stop scrolling? (PRIORITY #1)
-- Curiosity: Creates desire to learn more?
-- Emotional Impact: Evokes surprise/wonder/mystery/awe?
-- Swipe Potential: Makes viewer continue to next slide?
+HEADLINE SCORING — WEIGHTED FORMULA:
+Score each candidate 1-10 on 4 criteria:
+- Scroll-Stopping Power × 2 (MOST IMPORTANT)
+- Curiosity × 2
+- Emotional Impact × 1
+- Swipe Potential × 1
 
-WEAK: "Stone Spires", "UNESCO Landscape", "Limestone Pillars"
-STRONG: "A FOREST MADE OF STONE", "THIS PLACE SHOULD NOT EXIST", "WHERE STONE REACHED SKYWARD"
+Weighted total = (Scroll × 2) + (Curiosity × 2) + (Emotion × 1) + (Swipe × 1)
+Maximum = 50 points
 
-HOOK EXAMPLES:
+PRIORITY: Stop the scroll → Create curiosity → Emotional reaction → Swipe
+
+WEAK: "Stone Spires", "UNESCO Landscape", "A Vertical Giant", "Limestone Pillars"
+STRONG: "A FOREST MADE OF STONE", "THIS PLACE SHOULD NOT EXIST", "THE CLIFFS THAT STOP THE ATLANTIC"
+
+HEADLINE EXAMPLES:
 BAD: "Stone Needles" → GOOD: "A FOREST MADE OF STONE"
 BAD: "Hot Crater" → GOOD: "A FIRE THAT NEVER WENT OUT"
 BAD: "Isolated Island" → GOOD: "AN ISLAND LOST IN TIME"
@@ -140,11 +153,10 @@ BAD: "Unique Animals" → GOOD: "LIFE FOUND NOWHERE ELSE"
 BAD: "Underground River" → GOOD: "A WORLD HIDDEN FROM SUNLIGHT"
 BAD: "Very Old Lake" → GOOD: "THE LAKE OLDER THAN HUMANKIND"
 BAD: "Tall Waterfall" → GOOD: "THE WATERFALL YOU CAN HEAR BEFORE YOU SEE"
-
-FACT HEADLINE EXAMPLES:
-BAD: "Salt Production" → GOOD: "AN ECONOMY BUILT ON SALT"
-BAD: "Very Cold" → GOOD: "COLDER THAN MARS"
-BAD: "Big Desert" → GOOD: "WHERE SAND SWALLOWS CITIES"
+BAD: "Coast" → GOOD: "THIS COAST SHOULD NOT EXIST"
+BAD: "Islands" → GOOD: "ISLANDS THAT APPEAR FROM NOWHERE"
+BAD: "Ocean Wall" → GOOD: "WHERE THE OCEAN MEETS A WALL"
+BAD: "High Cliffs" → GOOD: "THE CLIFFS THAT STOP THE ATLANTIC"
 
 Return ONLY valid JSON.`;
 }
