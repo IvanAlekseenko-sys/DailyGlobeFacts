@@ -86,37 +86,52 @@ export class CaptionService {
       .eq('post_id', post.id)
       .eq('is_active', true);
 
-    // Insert new caption
-    const { data: captionRow, error } = await supabase
-      .from('post_captions')
-      .insert({
-        post_id: post.id,
-        version,
-        caption: fullCaption,
-        engagement_question: parsed.engagement_question || null,
-        hashtags: parsed.hashtags || [],
-        hook_score: parsed.hook_score || null,
-        openai_model: model,
-        prompt_version: 'caption-v2',
-        token_count: completion.usage?.total_tokens || 0,
-        generation_cost_usd: costUsd,
-        is_active: true,
-      })
-      .select()
-      .single();
+    // Insert new caption — include engagement_question only if column exists
+    const insertData: Record<string, any> = {
+      post_id: post.id,
+      version,
+      caption: fullCaption,
+      hashtags: parsed.hashtags || [],
+      hook_score: parsed.hook_score || null,
+      openai_model: model,
+      prompt_version: 'caption-v2',
+      token_count: completion.usage?.total_tokens || 0,
+      generation_cost_usd: costUsd,
+      is_active: true,
+    };
 
-    if (error) throw error;
+    // Try with engagement_question, fallback without if column doesn't exist
+    let captionRow: any = null;
+    let insertError: any = null;
 
-    // Update posts table
-    await supabase
-      .from('posts')
-      .update({
-        caption: fullCaption,
-        engagement_question: parsed.engagement_question || null,
-        caption_version: version,
-        hashtags: parsed.hashtags || [],
-      })
-      .eq('id', post.id);
+    const withQuestion = { ...insertData, engagement_question: parsed.engagement_question || null };
+    const result1 = await supabase.from('post_captions').insert(withQuestion).select().single();
+
+    if (result1.error && result1.error.message?.includes('engagement_question')) {
+      // Column doesn't exist yet — insert without it
+      const result2 = await supabase.from('post_captions').insert(insertData).select().single();
+      captionRow = result2.data;
+      insertError = result2.error;
+    } else {
+      captionRow = result1.data;
+      insertError = result1.error;
+    }
+
+    if (insertError) throw insertError;
+
+    // Update posts table — same fallback logic
+    const updateData: Record<string, any> = {
+      caption: fullCaption,
+      caption_version: version,
+      hashtags: parsed.hashtags || [],
+    };
+
+    const withQuestionUpdate = { ...updateData, engagement_question: parsed.engagement_question || null };
+    const updateResult = await supabase.from('posts').update(withQuestionUpdate).eq('id', post.id);
+
+    if (updateResult.error?.message?.includes('engagement_question')) {
+      await supabase.from('posts').update(updateData).eq('id', post.id);
+    }
 
     logger.info({
       postId: post.id,
