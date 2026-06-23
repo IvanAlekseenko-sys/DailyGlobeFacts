@@ -20,6 +20,7 @@ export interface Post {
   body: string;
   caption: string | null;
   caption_version: number;
+  engagement_question: string | null;
   hashtags: string[];
   slides: SlideContent[];
   image_urls: string[];
@@ -109,6 +110,7 @@ export interface PostCaption {
   post_id: string;
   version: number;
   caption: string;
+  engagement_question: string | null;
   hashtags: string[];
   hook_score: number | null;
   openai_model: string | null;

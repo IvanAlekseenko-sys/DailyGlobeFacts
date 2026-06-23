@@ -290,11 +290,18 @@ bot.callbackQuery(/^caption:(.+)$/, async (ctx) => {
       `📝 Caption v${caption.version}:`,
       '',
       caption.caption,
+    ];
+
+    if (caption.engagement_question) {
+      lines.push('', `💬 ${caption.engagement_question}`);
+    }
+
+    lines.push(
       '',
       `🏷 ${caption.hashtags.join(', ')}`,
       `⭐ Hook score: ${caption.hook_score || '?'}`,
       `💰 $${(caption.generation_cost_usd || 0).toFixed(4)}`,
-    ];
+    );
 
     return ctx.reply(lines.join('\n'), {
       reply_markup: new InlineKeyboard()

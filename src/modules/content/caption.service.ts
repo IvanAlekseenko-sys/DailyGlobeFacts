@@ -7,52 +7,60 @@ import { logger } from '../../utils/logger.js';
 
 const openai = new OpenAI({ apiKey: config.openai.apiKey });
 
-const CAPTION_PROMPT = `You are an Instagram caption writer for DailyGlobeFacts — an educational geography account.
+const CAPTION_PROMPT = `You are a world-class Instagram caption writer for DailyGlobeFacts — an educational geography account that shares extraordinary places on Earth.
 
-Write a caption for this carousel post. The caption must:
+Your captions make people stop scrolling, feel wonder, and want to visit or learn more. Write like a travel storyteller, not a textbook.
 
-1. Start with the location emoji and format:
+CAPTION STRUCTURE (follow exactly):
+
+1. LOCATION LINE:
 📍 Location, Country
 
-2. Write 2-4 engaging sentences expanding on the carousel story.
-- Include one surprising or memorable fact
-- Use an inviting, conversational tone
-- NOT academic or Wikipedia-style
+2. HOOK SENTENCE (1 short sentence, max 15 words):
+A strong curiosity-driven opening that creates instant interest.
+Examples:
+- One of the hottest inhabited places on Earth.
+- A giant blue hole hidden inside a coral reef.
+- A forest made entirely of stone.
+- This island evolved in isolation for millions of years.
 
-3. End with a soft engagement question that invites comments.
+3. STORY SECTION (2-4 sentences):
+Expand on the most interesting aspect.
+- Tell a STORY, not a list of facts
+- Focus on people, mystery, rarity, scale, danger, survival, discovery, or history
+- Make the reader feel they learned something genuinely surprising
+- NEVER repeat slide headlines word-for-word
+- NEVER use encyclopedia or Wikipedia style
+- Use vivid, sensory language
 
-4. Generate 5-15 relevant hashtags. Prioritize:
-- travel, geography, nature, hidden places, earth facts
-- Location-specific hashtags
-- General discovery/wonder hashtags
+4. ENGAGEMENT QUESTION (1 natural question):
+A question that invites comments and feels personal.
+Examples:
+- Would you visit a place like this?
+- Could you spend a day working here?
+- What surprised you most about this landscape?
+- Would you dive into these waters?
 
-FORMAT — strict JSON:
-{
-  "caption": "📍 Location, Country\\n\\n2-4 sentences...\\n\\nQuestion?",
-  "hashtags": ["travel", "geography", ...],
-  "hook_score": 7
-}
+5. HASHTAGS (8-15):
+Mix of: travel, geography, nature, hidden places, earth facts, location-specific, discovery/wonder.
 
-hook_score: 1-10 rating of how catchy/engaging the caption is.
-
-Write ONLY valid JSON.`;
+WRITE ONLY VALID JSON.`;
 
 interface CaptionResult {
   caption: string;
+  engagement_question: string;
   hashtags: string[];
   hook_score: number;
 }
 
 export class CaptionService {
   async generate(post: Post): Promise<PostCaption> {
-    // Determine next version
     const version = (post.caption_version || 0) + 1;
-
     const userPrompt = this.buildPrompt(post);
 
     const completion = await openai.chat.completions.create({
       model: getModel(),
-      max_completion_tokens: 800,
+      max_completion_tokens: 1000,
       messages: [
         { role: 'system', content: CAPTION_PROMPT },
         { role: 'user', content: userPrompt },
@@ -65,10 +73,11 @@ export class CaptionService {
 
     const parsed = JSON.parse(content) as CaptionResult;
 
+    // Build full caption = location + hook + story + question
+    const fullCaption = parsed.caption;
+
     const model = getModel();
-    const promptTokens = completion.usage?.prompt_tokens || 0;
-    const completionTokens = completion.usage?.completion_tokens || 0;
-    const costUsd = calculateCost(model, promptTokens, completionTokens);
+    const costUsd = calculateCost(model, completion.usage?.prompt_tokens || 0, completion.usage?.completion_tokens || 0);
 
     // Deactivate previous captions
     await supabase
@@ -83,11 +92,12 @@ export class CaptionService {
       .insert({
         post_id: post.id,
         version,
-        caption: parsed.caption,
+        caption: fullCaption,
+        engagement_question: parsed.engagement_question || null,
         hashtags: parsed.hashtags || [],
         hook_score: parsed.hook_score || null,
         openai_model: model,
-        prompt_version: 'caption-v1',
+        prompt_version: 'caption-v2',
         token_count: completion.usage?.total_tokens || 0,
         generation_cost_usd: costUsd,
         is_active: true,
@@ -97,11 +107,12 @@ export class CaptionService {
 
     if (error) throw error;
 
-    // Update posts table with current caption
+    // Update posts table
     await supabase
       .from('posts')
       .update({
-        caption: parsed.caption,
+        caption: fullCaption,
+        engagement_question: parsed.engagement_question || null,
         caption_version: version,
         hashtags: parsed.hashtags || [],
       })
@@ -156,18 +167,22 @@ export class CaptionService {
     const slides = post.slides || [];
     const facts = slides
       .filter((s: SlideContent) => s.type === 'fact')
-      .map((s: SlideContent) => `- ${s.emphasis}: ${s.text}`)
+      .map((s: SlideContent) => `- Hero: ${s.emphasis}\n  Fact: ${s.text}`)
       .join('\n');
 
-    return `Post topic: ${post.topic}
+    return `Write an Instagram caption for this carousel post.
+
+Topic: ${post.topic}
 Country: ${post.country || 'Unknown'}
 Category: ${post.category}
 Headline: ${post.headline}
+Description: ${post.description || 'N/A'}
 
-Carousel facts:
+Carousel slides:
 ${facts}
 
-Generate an Instagram caption and hashtags for this post.`;
+Follow the exact caption structure from the system prompt.
+Return: caption (full text with location line + hook + story), engagement_question (separately), hashtags, hook_score.`;
   }
 }
 
