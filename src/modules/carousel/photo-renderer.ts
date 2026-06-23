@@ -131,28 +131,38 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
 
 function drawPhotoIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string, accent: string) {
   const cleanHeadline = headline.toUpperCase().substring(0, 40);
-  let size = 80;
+  let size = 72;
   ctx.font = font.hero(size);
   let lines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
   let h = lines.length * size * 1.15;
 
-  while (h > 350 && size > 36) {
+  while (h > 250 && size > 36) {
     size -= 4;
     ctx.font = font.hero(size);
     lines = wrapText(ctx, cleanHeadline, SAFE_WIDTH);
     h = lines.length * size * 1.15;
   }
 
-  const startY = HEIGHT - 400;
+  const objSize = 28;
+  const objText = object.toUpperCase();
+  ctx.font = font.branding.replace('18', `${objSize}`);
+  const objH = objSize * 1.3;
+  const gap = 30;
 
+  const totalH = objH + gap + h;
+  const startY = HEIGHT - 350;
+
+  // Location name — large, prominent, accent color (NOT a pill)
+  ctx.font = font.branding.replace('18', `${objSize}`);
+  ctx.fillStyle = accent;
+  ctx.textAlign = 'center';
+  ctx.fillText(objText, CENTER_X, startY);
+
+  // Hero headline — largest element, white
   ctx.font = font.hero(size);
   ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  let y = startY;
+  let y = startY + objH + gap;
   for (const l of lines) { ctx.fillText(l, CENTER_X, y); y += size * 1.15; }
-
-  // Object pill below headline
-  drawObjectLabel(ctx, object, y + 40, accent);
 
   // Swipe indicator — subtle at bottom
   ctx.font = `400 16px Montserrat, sans-serif`;
@@ -180,13 +190,10 @@ function drawPhotoFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasi
   const supLines = wrapText(ctx, text, SAFE_WIDTH - 40);
   const supH = supLines.length * supSize * 1.4;
 
-  const totalH = 20 + heroH + 30 + supH;
+  const totalH = heroH + 30 + supH;
   const startY = HEIGHT - 200 - totalH;
 
-  // Object pill — positioned above hero with clear separation
-  drawObjectLabel(ctx, object, startY - 75, accent);
-
-  // Hero
+  // Hero — main element, no pill above
   ctx.font = font.hero(heroSize);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'center';
