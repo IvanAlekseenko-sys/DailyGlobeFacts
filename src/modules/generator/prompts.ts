@@ -68,6 +68,7 @@ FORMAT — strict JSON:
   "headline": "BEST HOOK from candidate selection",
   "headline_candidates": ["candidate 1", "candidate 2", "candidate 3", "candidate 4", "candidate 5"],
   "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N, "weighted_total": N},
+  "fun_fact": "ONE most surprising/memorable fact about this place (1-2 sentences)",
   "description": "One-line caption",
   "slides": [
     {"type": "intro", "text": "SELECTED HOOK", "object": "Place Name • Country"},
@@ -105,6 +106,16 @@ RULES:
 3. Location format on slide 1: "Place Name • Country" (small text below the hook)
 4. Do NOT repeat location on fact slides
 5. Fact headlines must be curiosity-driven, not descriptive
+6. Generate ONE fun_fact: the most surprising, memorable, or unexpected fact about this place
+
+FUN FACT requirements:
+- Must be factual and verifiable
+- Must be surprising — make users say "I didn't know that"
+- Prefer: unusual natural phenomena, records, mysteries, discoveries, ancient history, extreme conditions, human stories
+- Avoid generic facts everyone knows
+- Examples: "Workers still harvest salt by hand in one of the hottest inhabited places on Earth"
+- "Giant stalactites found deep inside prove the cave formed on dry land long before it was flooded"
+- "For centuries people believed a giant built the formation because it looked too perfect to be natural"
 
 WEAK: "Stone Spires", "UNESCO Landscape", "A Vertical Giant"
 STRONG: "A FOREST MADE OF STONE", "THIS PLACE SHOULD NOT EXIST", "THE CLIFFS THAT STOP THE ATLANTIC"

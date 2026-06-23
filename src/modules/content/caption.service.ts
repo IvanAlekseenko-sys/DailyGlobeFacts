@@ -25,13 +25,14 @@ Examples:
 - This island evolved in isolation for millions of years.
 
 3. STORY SECTION (2-4 sentences):
-Expand on the most interesting aspect.
-- Tell a STORY, not a list of facts
+Use the provided fun_fact as the CENTRAL narrative. Expand the story behind it.
+- Tell a STORY around the fun_fact, not a list of facts
 - Focus on people, mystery, rarity, scale, danger, survival, discovery, or history
 - Make the reader feel they learned something genuinely surprising
 - NEVER repeat slide headlines word-for-word
 - NEVER use encyclopedia or Wikipedia style
-- Use vivid, sensory language
+- The fun_fact should be the core of the story, expanded with context and detail
+- Do NOT simply summarize the carousel slides
 
 4. ENGAGEMENT QUESTION (1 natural question):
 A question that invites comments and feels personal.
@@ -185,6 +186,8 @@ export class CaptionService {
       .map((s: SlideContent) => `- Hero: ${s.emphasis}\n  Fact: ${s.text}`)
       .join('\n');
 
+    const funFact = post.fun_fact ? `\nFun fact (USE THIS AS CENTRAL NARRATIVE):\n${post.fun_fact}` : '';
+
     return `Write an Instagram caption for this carousel post.
 
 Topic: ${post.topic}
@@ -192,11 +195,13 @@ Country: ${post.country || 'Unknown'}
 Category: ${post.category}
 Headline: ${post.headline}
 Description: ${post.description || 'N/A'}
+${funFact}
 
 Carousel slides:
 ${facts}
 
 Follow the exact caption structure from the system prompt.
+The fun_fact should be the CORE of your caption story — expand it with context and detail.
 Return: caption (full text with location line + hook + story), engagement_question (separately), hashtags, hook_score.`;
   }
 }

@@ -22,6 +22,7 @@ interface GeneratedPost {
   category: string;
   headline: string;
   description: string;
+  fun_fact: string;
   hashtags: string[];
   slides: SlideContent[];
   source_name: string;
@@ -191,6 +192,7 @@ async function generateSingle(
       headline: parsed.headline,
       description: parsed.description,
       body: parsed.description || '',
+      fun_fact: parsed.fun_fact || '',
       slides,
       source_name: parsed.source_name,
       source_url: parsed.source_url,

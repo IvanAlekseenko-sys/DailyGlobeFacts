@@ -172,6 +172,11 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
 
   // 2. Send review summary
   const cost = post.generation_cost_usd ? `$${post.generation_cost_usd.toFixed(4)}` : '?';
+
+  const funFactBlock = post.fun_fact
+    ? `💡 Fun Fact:\n${post.fun_fact}`
+    : '';
+
   const captionBlock = post.caption
     ? `📝 Caption (v${post.caption_version}):\n${post.caption}`
     : '📝 Caption: не сгенерирован';
@@ -188,10 +193,12 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
     `🤖 ${post.openai_model} | 💰 ${cost}`,
     `📑 ${post.slides?.length || 0} слайдов`,
     '',
+    funFactBlock,
+    funFactBlock ? '' : '',
     captionBlock,
     '',
     hashtags,
-  ].join('\n');
+  ].filter(l => l !== undefined).join('\n');
 
   // 3. Send review page with full action buttons
   await ctx.reply(summary, {

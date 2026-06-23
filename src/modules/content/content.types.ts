@@ -18,6 +18,7 @@ export interface Post {
   headline: string;
   description: string | null;
   body: string;
+  fun_fact: string | null;
   caption: string | null;
   caption_version: number;
   engagement_question: string | null;
@@ -60,6 +61,7 @@ export interface CreatePostDto {
   headline: string;
   description?: string;
   body: string;
+  fun_fact?: string;
   caption?: string;
   caption_version?: number;
   hashtags?: string[];
