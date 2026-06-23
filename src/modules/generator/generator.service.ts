@@ -209,7 +209,8 @@ async function generateSingle(
       logger.error({ postId: post.id, error: captionError }, 'Caption generation failed (post saved without caption)');
     }
 
-    return post;
+    // Re-fetch post with updated caption
+    return await contentService.getById(post.id) || post;
   } catch (error) {
     logger.error({ error, batchId, index }, 'Failed to generate post');
     return null;
