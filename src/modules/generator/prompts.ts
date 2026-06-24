@@ -26,32 +26,40 @@ STEP 3: Generate captions and hashtags
 
 SLIDE STRUCTURE (5 slides — strict framework):
 
-Slide 1 = HOOK
+Slide 1 = HOOK (mystery)
 Create curiosity. Make the viewer stop scrolling.
+Give NOTHING away — only raise a question.
 Examples:
 - HOW DID ANYONE CLIMB THIS?
 - THIS PLACE SHOULD NOT EXIST
 - PEOPLE USED TO LIVE HERE?
 - THE SEA HIDES SOMETHING IMPOSSIBLE
 
-Slide 2 = CONTEXT
-Explain why the place is unusual or extreme.
-Give just enough background to understand the fun_fact.
+Slide 2 = EVIDENCE
+Introduce the first concrete detail that deepens the mystery.
+A new fact the viewer hasn't seen — context that builds toward the reveal.
+Give just enough background to understand what's coming.
 
-Slide 3 = FUN FACT REVEAL (the key slide)
+Slide 3 = REVELATION (fun_fact)
 Reveal the strongest fact — this IS the fun_fact.
-This is the climax of the story.
-Examples:
-- PEOPLE WERE PULLED UP IN ROPE NETS
-- THIS WATER STAYS PINK EVEN WHEN REMOVED
-- A FIRE HAS BURNED UNDERGROUND FOR DECADES
+The climax of the story. The answer to the hook's question.
+This is the payoff moment — the viewer should think "wow."
 
-Slide 4 = EXPLANATION / CONSEQUENCE
+Slide 4 = EXPLANATION
 Why it happened. What purpose it served. Why it matters.
-This gives depth to the fun_fact.
+A NEW fact that gives depth and meaning to the revelation.
+Do NOT repeat or rephrase the fun_fact — expand it with consequence.
 
 Slide 5 = CTA
 Brand slide.
+
+NARRATIVE PROGRESSION:
+mystery → evidence → revelation → explanation → CTA
+
+CRITICAL RULE: Each slide must introduce NEW information.
+Never repeat the same claim, number, or idea across slides.
+If two slides say the same thing in different words — that's repetition, delete one.
+Every slide moves the story forward. Never sideways.
 
 ---
 
@@ -61,7 +69,6 @@ RULES:
 3. NEVER generate headlines that describe what an image shows.
 4. NEVER use encyclopedia or Wikipedia style.
 5. Slide 3 MUST contain the fun_fact — this is non-negotiable.
-6. Each slide must make the next one feel necessary — not independent facts.
 
 ---
 
@@ -132,11 +139,11 @@ STORY RULES:
 1. NEVER reuse a topic or country already listed
 2. Find ONE most surprising fact (fun_fact) — this is the foundation
 3. Build ALL 3 fact slides as ONE story around the fun_fact
-4. Slide 2 = context (why the place is unusual)
-5. Slide 3 = fun_fact reveal (THE KEY MOMENT — the strongest fact)
-6. Slide 4 = explanation (why it happened, what it means)
-7. Slide 3 MUST contain the fun_fact — this is non-negotiable
-8. Each slide must make the next feel necessary, not independent
+4. Slide 2 = evidence (first concrete detail that deepens the mystery)
+5. Slide 3 = revelation — THE KEY MOMENT — the fun_fact reveal
+6. Slide 4 = explanation (why it happened, what it means — NEW info, no repetition)
+7. Each slide must introduce NEW information — never repeat the same claim
+8. Narrative: mystery → evidence → revelation → explanation → CTA
 
 HEADLINE RULES:
 - Generate 5-10 candidates for each headline, score with weighted formula, pick best
