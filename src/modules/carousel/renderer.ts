@@ -569,9 +569,9 @@ function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('FOLLOW', CENTER_X, cy);
 
-  ctx.font = font.hero(48);
+  ctx.font = font.hero(40);
   ctx.fillStyle = accent;
-  ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, cy + 65);
+  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 65);
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {

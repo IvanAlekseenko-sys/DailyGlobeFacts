@@ -85,7 +85,7 @@ function drawBranding(ctx: CanvasRenderingContext2D) {
   ctx.font = font.branding;
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'left';
-  ctx.fillText('DAILYGLOBEFACTS', x + iconSize + 8, y);
+  ctx.fillText('DAILY GLOBE FACTS', x + iconSize + 8, y);
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
@@ -167,9 +167,9 @@ function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('FOLLOW', CENTER_X, cy - 10);
 
-  ctx.font = font.hero(42);
+  ctx.font = font.hero(40);
   ctx.fillStyle = accent;
-  ctx.fillText('@DAILYGLOBEFACTS', CENTER_X, cy + 50);
+  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 50);
 
   ctx.font = '400 18px Montserrat, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
