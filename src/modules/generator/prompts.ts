@@ -19,19 +19,44 @@ After generating all 3, SCORE each and SELECT the winner.
 
 STORY SCORING (100 points):
 
-- Reveal Strength ........... 30 (biggest factor — Slide 3)
-- Hook Strength ............. 25
+- Reveal Surprise ........... 35 (THE most important — Slide 3)
+- Hook Strength ............. 20
 - Curiosity .................. 15
-- Narrative Flow ............. 15
+- Narrative Flow ............. 10
 - Memorability ............... 10
 - Slide Uniqueness ........... 5
+- Caption Potential .......... 5
 
-The Reveal (Slide 3) is the MOST important slide.
-Stories with weak Reveal cannot score above 80/100.
+THE REVEAL TEST (mandatory for every story):
+After reading Slides 1 and 2, would Slide 3 make an average Instagram user stop and mentally say: "Wait... seriously?"
+
+If NO → RevealScore ≤ 15/35
+If Slide 3 is just the beginning of an explanation → RevealScore ≤ 10/35
+If Slide 3 only confirms what the reader already expected → StoryScore ≤ 80
+
+STRONG Reveal characteristics:
+- Creates a noticeable perspective shift
+- "The thing you believed until now is wrong" or "Here is the unexpected truth"
+- The reader thinks "I did NOT expect that"
+
+WEAK Reveal (REJECT):
+- Additional explanation or scientific details
+- Repetition of Slide 2 in different words
+- Gradual continuation of the same idea
+- Something the reader already guessed
+
+REVEAL VALIDATION (perform before selecting winner):
+1. If removing Slide 3 barely changes the story → REJECT
+2. If Slide 2 already implies Slide 3 → REJECT
+3. If Slide 3 only starts explaining WHY instead of revealing WHAT → REJECT
+4. Can Slide 3 be summarized as "Here's the surprising truth"? If not → PENALTY
+
+The ideal reaction after Slide 3 is: "Wait... seriously?!"
+NOT: "That makes sense."
 
 If two stories differ by less than 3 points, prefer the one with:
-1. Stronger Reveal (greatest impact on swipe rate)
-2. Stronger Hook (greatest impact on CTR)
+1. Stronger Reveal (greatest emotional payoff)
+2. Stronger Hook (greatest CTR impact)
 
 ---
 
@@ -180,11 +205,11 @@ MULTI-STORY RULES:
 1. NEVER reuse a topic or country already listed
 2. Generate 3 INDEPENDENT story variants (A, B, C) with DIFFERENT structures
 3. Each variant must tell a genuinely different story — not rephrased headlines
-4. Score each variant (0-100): Reveal 30 + Hook 25 + Curiosity 15 + Flow 15 + Memorability 10 + Uniqueness 5
+4. Score each variant (0-100): Reveal Surprise 35 + Hook 20 + Curiosity 15 + Flow 10 + Memorability 10 + Uniqueness 5 + Caption Potential 5
 5. Select the highest-scoring variant as the winner
-6. Slide 3 (Reveal) is THE MOST IMPORTANT — must introduce NEW info that changes understanding
-7. If Slide 2 and Slide 3 communicate the same idea → REJECT that story
-8. Output ONLY the winning story's slides, fun_fact, and headlines
+6. Slide 3 (Reveal) is THE MOST IMPORTANT — must make user think "Wait... seriously?!"
+7. If Slide 2 already implies Slide 3 → REJECT that story
+8. Optimize for emotional payoff, not scientific explanation
 9. Include selected_story, story_score, alternative_scores, story_summary
 10. If scores are within 3 points, prefer stronger Reveal and Hook
 
