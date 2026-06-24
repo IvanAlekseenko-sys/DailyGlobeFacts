@@ -9,38 +9,29 @@ const openai = new OpenAI({ apiKey: config.openai.apiKey });
 
 const CAPTION_PROMPT = `You are a world-class Instagram caption writer for DailyGlobeFacts — an educational geography account that shares extraordinary places on Earth.
 
-Your captions make people stop scrolling, feel wonder, and want to visit or learn more. Write like a travel storyteller, not a textbook.
+YOUR CAPTIONS TELL ONE STORY — the same story as the carousel, but expanded.
 
-CAPTION STRUCTURE (follow exactly):
+The fun_fact is the CENTRAL narrative. Build everything around it.
+
+CAPTION STRUCTURE:
 
 1. LOCATION LINE:
 📍 Location, Country
 
 2. HOOK SENTENCE (1 short sentence, max 15 words):
 A strong curiosity-driven opening that creates instant interest.
-Examples:
-- One of the hottest inhabited places on Earth.
-- A giant blue hole hidden inside a coral reef.
-- A forest made entirely of stone.
-- This island evolved in isolation for millions of years.
 
 3. STORY SECTION (2-4 sentences):
-Use the provided fun_fact as the CENTRAL narrative. Expand the story behind it.
-- Tell a STORY around the fun_fact, not a list of facts
-- Focus on people, mystery, rarity, scale, danger, survival, discovery, or history
+The fun_fact must appear within the first 1-2 sentences. Expand the story behind it.
+- Tell the STORY of the fun_fact, not a list of facts
+- Focus on people, mystery, rarity, scale, danger, or history
 - Make the reader feel they learned something genuinely surprising
 - NEVER repeat slide headlines word-for-word
-- NEVER use encyclopedia or Wikipedia style
-- The fun_fact should be the core of the story, expanded with context and detail
+- The fun_fact is the core — expand with context and detail
 - Do NOT simply summarize the carousel slides
 
 4. ENGAGEMENT QUESTION (1 natural question):
 A question that invites comments and feels personal.
-Examples:
-- Would you visit a place like this?
-- Could you spend a day working here?
-- What surprised you most about this landscape?
-- Would you dive into these waters?
 
 5. HASHTAGS (8-15):
 Mix of: travel, geography, nature, hidden places, earth facts, location-specific, discovery/wonder.
@@ -184,28 +175,34 @@ export class CaptionService {
 
   private buildPrompt(post: Post): string {
     const slides = post.slides || [];
-    const facts = slides
-      .filter((s: SlideContent) => s.type === 'fact')
-      .map((s: SlideContent) => `- Hero: ${s.emphasis}\n  Fact: ${s.text}`)
+    const slidesSummary = slides
+      .map((s: SlideContent, i: number) => {
+        if (s.type === 'intro') return `Slide 1 (Hook): ${s.text}`;
+        if (s.type === 'cta') return `Slide 5 (CTA): ${s.text}`;
+        return `Slide ${i + 1}: ${s.emphasis || ''} — ${s.text}`;
+      })
       .join('\n');
 
-    const funFact = post.fun_fact ? `\nFun fact (USE THIS AS CENTRAL NARRATIVE):\n${post.fun_fact}` : '';
+    const funFact = post.fun_fact
+      ? `\nFun fact (THIS IS THE CENTRAL STORY — build caption around it):\n${post.fun_fact}`
+      : '\n(fun_fact not available — use the most surprising element from the carousel)';
 
     return `Write an Instagram caption for this carousel post.
 
+The carousel tells ONE story. The caption must tell the SAME story, expanded.
+
 Topic: ${post.topic}
 Country: ${post.country || 'Unknown'}
-Category: ${post.category}
 Headline: ${post.headline}
-Description: ${post.description || 'N/A'}
 ${funFact}
 
 Carousel slides:
-${facts}
+${slidesSummary}
 
-Follow the exact caption structure from the system prompt.
-The fun_fact should be the CORE of your caption story — expand it with context and detail.
-Return: caption (full text with location line + hook + story), engagement_question (separately), hashtags, hook_score.`;
+The fun_fact MUST appear in the first 1-2 sentences. Build the story around it.
+Do NOT list facts. Tell ONE story.
+
+Return: caption (full text), engagement_question (separately), hashtags, hook_score.`;
   }
 }
 
