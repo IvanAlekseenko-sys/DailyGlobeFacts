@@ -74,6 +74,9 @@ export class CaptionService {
 
     const parsed = JSON.parse(content) as CaptionResult;
 
+    // Clean hashtags — strip # prefix for PostgreSQL TEXT[] array
+    const cleanHashtags = (parsed.hashtags || []).map((h: string) => h.replace(/^#+/, '').trim());
+
     // Build full caption = location + hook + story + question
     const fullCaption = parsed.caption;
 
@@ -92,7 +95,7 @@ export class CaptionService {
       post_id: post.id,
       version,
       caption: fullCaption,
-      hashtags: parsed.hashtags || [],
+      hashtags: cleanHashtags,
       hook_score: parsed.hook_score || null,
       openai_model: model,
       prompt_version: 'caption-v2',
@@ -124,7 +127,7 @@ export class CaptionService {
     const updateData: Record<string, any> = {
       caption: fullCaption,
       caption_version: version,
-      hashtags: parsed.hashtags || [],
+      hashtags: cleanHashtags,
     };
 
     const withQuestionUpdate = { ...updateData, engagement_question: parsed.engagement_question || null };
@@ -138,7 +141,7 @@ export class CaptionService {
       postId: post.id,
       version,
       hookScore: parsed.hook_score,
-      hashtagsCount: parsed.hashtags?.length || 0,
+      hashtagsCount: cleanHashtags.length,
       cost: costUsd.toFixed(4),
     }, 'Caption generated');
 
