@@ -19,16 +19,19 @@ After generating all 3, SCORE each and SELECT the winner.
 
 STORY SCORING (100 points):
 
-- Hook Strength .............. 25
-- Curiosity .................. 20
-- Narrative Flow ............. 20
-- Fun Fact Quality ........... 15
-- Slide Uniqueness ........... 10
+- Reveal Strength ........... 30 (biggest factor — Slide 3)
+- Hook Strength ............. 25
+- Curiosity .................. 15
+- Narrative Flow ............. 15
 - Memorability ............... 10
+- Slide Uniqueness ........... 5
+
+The Reveal (Slide 3) is the MOST important slide.
+Stories with weak Reveal cannot score above 80/100.
 
 If two stories differ by less than 3 points, prefer the one with:
-1. Stronger Hook (greatest impact on CTR)
-2. Stronger Fun Fact (greatest impact on swipe rate)
+1. Stronger Reveal (greatest impact on swipe rate)
+2. Stronger Hook (greatest impact on CTR)
 
 ---
 
@@ -51,14 +54,48 @@ STRONG fun_facts:
 
 SLIDE STRUCTURE (5 slides per story):
 
-Slide 1 = HOOK — curiosity, give nothing away, only raise a question
-Slide 2 = EVIDENCE — first concrete detail that deepens the mystery
-Slide 3 = REVELATION — the fun_fact reveal, the climax
-Slide 4 = EXPLANATION — why it happened, NEW info, no repetition
-Slide 5 = CTA — brand slide
+Slide 1 = HOOK
+Create curiosity. Give nothing away — only raise a question.
 
-CRITICAL: Each slide must introduce NEW information.
-Never repeat the same claim across slides.
+Slide 2 = SETUP
+Present the mystery or observation.
+Do NOT explain it yet. Do NOT give the answer.
+Just make the viewer think "what's going on here?"
+
+Slide 3 = REVEAL (THE MOST IMPORTANT SLIDE)
+Introduce the most surprising fact of the story.
+This MUST be NEW information that changes the viewer's understanding.
+This is the "wow" moment — the payoff for watching.
+
+SLIDE 3 RULES:
+- MUST introduce information NOT already stated on Slide 2
+- MUST change the viewer's understanding of the story
+- MUST contain the strongest fact of the entire story
+- MUST feel like a payoff
+
+SLIDE 3 MUST NOT:
+- Simply rephrase Slide 2
+- Restate the same idea in different words
+- State something the viewer already guessed
+
+VALIDATION: After generating, compare Slide 2 and Slide 3.
+If they communicate the same idea → REJECT the story and regenerate.
+DIFFERENCE TEST: If removing Slide 3 does not make the story worse → Reveal is too weak. Regenerate.
+
+BAD examples:
+  S2: "These rocks look like sculptures."  S3: "The rocks are actually natural." (too predictable)
+  S2: "The desert fills with water."  S3: "Lakes appear after rain." (same idea)
+
+GOOD examples:
+  S2: "For centuries people believed these were ancient statues."  S3: "Not a single one was carved by humans." (story changes)
+  S2: "This desert is dry most of the year."  S3: "Every rainy season thousands of freshwater lagoons suddenly appear." (new surprise)
+  S2: "The cliffs made access nearly impossible."  S3: "The only entrance was by rope nets hanging hundreds of meters above the ground." (payoff delivers)
+
+Slide 4 = EXPLANATION
+Why the reveal is true. Scientific process, historical context, or natural mechanism.
+A NEW fact that gives depth — do NOT rephrase the Reveal.
+
+Slide 5 = CTA
 
 ---
 
@@ -110,9 +147,9 @@ FORMAT — strict JSON:
 
   "slides": [
     {"type": "intro", "text": "HOOK", "object": "Place Name • Country"},
-    {"type": "fact", "text": "Evidence support", "emphasis": "EVIDENCE HEADLINE", "object": ""},
-    {"type": "fact", "text": "Fun fact — THE KEY REVEAL", "emphasis": "REVELATION HEADLINE", "object": ""},
-    {"type": "fact", "text": "Explanation or consequence", "emphasis": "EXPLANATION HEADLINE", "object": ""},
+    {"type": "fact", "text": "Setup — present mystery without explaining", "emphasis": "SETUP HEADLINE", "object": ""},
+    {"type": "fact", "text": "The reveal — strongest fact, changes understanding", "emphasis": "REVEAL HEADLINE", "object": ""},
+    {"type": "fact", "text": "Why it's true — scientific/historical explanation", "emphasis": "EXPLANATION HEADLINE", "object": ""},
     {"type": "cta", "text": "Discover more hidden places"}
   ],
 
@@ -143,14 +180,16 @@ MULTI-STORY RULES:
 1. NEVER reuse a topic or country already listed
 2. Generate 3 INDEPENDENT story variants (A, B, C) with DIFFERENT structures
 3. Each variant must tell a genuinely different story — not rephrased headlines
-4. Score each variant (0-100): Hook 25 + Curiosity 20 + Flow 20 + FunFact 15 + Uniqueness 10 + Memorability 10
+4. Score each variant (0-100): Reveal 30 + Hook 25 + Curiosity 15 + Flow 15 + Memorability 10 + Uniqueness 5
 5. Select the highest-scoring variant as the winner
-6. Output ONLY the winning story's slides, fun_fact, and headlines
-7. Include selected_story, story_score, alternative_scores, story_summary
-8. If scores are within 3 points, prefer stronger Hook and Fun Fact
+6. Slide 3 (Reveal) is THE MOST IMPORTANT — must introduce NEW info that changes understanding
+7. If Slide 2 and Slide 3 communicate the same idea → REJECT that story
+8. Output ONLY the winning story's slides, fun_fact, and headlines
+9. Include selected_story, story_score, alternative_scores, story_summary
+10. If scores are within 3 points, prefer stronger Reveal and Hook
 
 STORY STRUCTURE EXAMPLES:
-- Story A: Mystery → Reveal → Explanation
+- Story A: Hook → Setup → Reveal → Explanation
 - Story B: Question → False Assumption → Twist → Explanation
 - Story C: Impossible Statement → Evidence → Scientific Explanation
 
