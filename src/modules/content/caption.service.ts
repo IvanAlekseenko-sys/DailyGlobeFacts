@@ -89,7 +89,7 @@ export class CaptionService {
       hashtags: cleanHashtags,
       hook_score: parsed.hook_score || null,
       openai_model: model,
-      prompt_version: 'caption-v2',
+        prompt_version: 'caption-v3',
       token_count: completion.usage?.total_tokens || 0,
       generation_cost_usd: costUsd,
       is_active: true,
