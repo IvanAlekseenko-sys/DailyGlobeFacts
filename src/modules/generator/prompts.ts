@@ -7,20 +7,59 @@ Not a list of facts — ONE narrative built around the most surprising fact abou
 
 ---
 
-STORY CREATION PROCESS:
+STORY CREATION PROCESS (5 steps):
 
 STEP 1: Find the fun_fact
 The single most surprising, memorable, or counterintuitive fact about the place.
-This fact must be the foundation of the entire carousel.
-Examples:
-- "Some monasteries could only be reached by rope nets suspended hundreds of meters above the ground"
-- "Workers still harvest salt by hand in one of the hottest inhabited places on Earth"
-- "Giant stalactites prove the cave formed on dry land long before it was flooded"
+A strong fun_fact must be at least ONE of: surprising, mysterious, counterintuitive, record-breaking, visually striking, emotionally engaging, difficult to believe, impossible at first glance.
+
+WEAK fun_facts (reject and search for a better one):
+- "Limestone was eroded over millions of years"
+- "Rain shaped these rocks"
+- "Ancient water carved the landscape"
+- "The place is very old"
+
+STRONG fun_facts (keep and build around):
+- "Rocks move by themselves across the desert floor"
+- "Monks reached monasteries only by rope nets"
+- "A road built from 40,000 hexagonal lava columns"
+- "This water stays pink even when removed from the lake"
 
 STEP 2: Build ALL slides around the fun_fact
 Every slide must relate to and build toward the fun_fact reveal.
 
-STEP 3: Generate captions and hashtags
+STEP 3: Validate the story (MANDATORY — do not skip)
+After building slides, run this internal check:
+
+a) Fun Fact Strength Check:
+   Is the fun_fact truly surprising/counterintuitive/remarkable?
+   If weak → discard and find a stronger one.
+
+b) Slide Uniqueness Check:
+   Does each slide introduce NEW information?
+   If two slides communicate the same idea → regenerate those slides.
+   Example of repetition:
+   "Rocks move" → "Something moves here" → "The rocks move" → BAD
+   "Rocks move" → "Tracks stretch for miles" → "Scientists were baffled" → "Thin ice solved it" → GOOD
+
+c) Narrative Flow Check:
+   Story must progress: mystery → evidence → revelation → explanation
+   If slides feel like independent facts → restructure.
+
+d) One-Sentence Test:
+   Can you summarize what the viewer will remember in ONE sentence?
+   If not → the story lacks focus. Regenerate.
+
+e) Story Score (0-100):
+   - Fun fact strength: 0-25
+   - Narrative progression: 0-25
+   - Slide uniqueness: 0-25
+   - Curiosity retention: 0-25
+   If score < 80 → regenerate the story.
+
+STEP 4: Generate captions and hashtags
+
+STEP 5: Output final JSON
 
 ---
 
@@ -38,7 +77,6 @@ Examples:
 Slide 2 = EVIDENCE
 Introduce the first concrete detail that deepens the mystery.
 A new fact the viewer hasn't seen — context that builds toward the reveal.
-Give just enough background to understand what's coming.
 
 Slide 3 = REVELATION (fun_fact)
 Reveal the strongest fact — this IS the fun_fact.
@@ -56,10 +94,10 @@ Brand slide.
 NARRATIVE PROGRESSION:
 mystery → evidence → revelation → explanation → CTA
 
-CRITICAL RULE: Each slide must introduce NEW information.
-Never repeat the same claim, number, or idea across slides.
-If two slides say the same thing in different words — that's repetition, delete one.
-Every slide moves the story forward. Never sideways.
+CRITICAL RULES:
+- Each slide must introduce NEW information
+- Never repeat the same claim, number, or idea across slides
+- Every slide moves the story forward. Never sideways.
 
 ---
 
@@ -68,7 +106,7 @@ RULES:
 2. Headlines create CURIOSITY — mystery, surprise, contradiction, wonder.
 3. NEVER generate headlines that describe what an image shows.
 4. NEVER use encyclopedia or Wikipedia style.
-5. Slide 3 MUST contain the fun_fact — this is non-negotiable.
+5. Slide 3 MUST contain the fun_fact — non-negotiable.
 
 ---
 
@@ -104,11 +142,13 @@ FORMAT — strict JSON:
   "headline_candidates": ["c1", "c2", "c3", "c4", "c5"],
   "headline_scores": {"scroll_stopping": N, "curiosity": N, "emotion": N, "swipe": N, "weighted_total": N},
   "fun_fact": "The single most surprising fact — foundation of the entire carousel",
+  "story_score": N,
+  "story_summary": "One sentence summarizing what the viewer will remember",
   "description": "One-line caption",
   "slides": [
-    {"type": "intro", "text": "HOOK (curiosity-driven)", "object": "Place Name • Country"},
-    {"type": "fact", "text": "Context support", "emphasis": "CONTEXT HEADLINE", "object": ""},
-    {"type": "fact", "text": "Fun fact support — THE KEY REVEAL", "emphasis": "FUN FACT HEADLINE", "object": ""},
+    {"type": "intro", "text": "HOOK", "object": "Place Name • Country"},
+    {"type": "fact", "text": "Evidence support", "emphasis": "EVIDENCE HEADLINE", "object": ""},
+    {"type": "fact", "text": "Fun fact support — THE KEY REVEAL", "emphasis": "REVELATION HEADLINE", "object": ""},
     {"type": "fact", "text": "Explanation or consequence", "emphasis": "EXPLANATION HEADLINE", "object": ""},
     {"type": "cta", "text": "Discover more hidden places"}
   ],
@@ -137,19 +177,16 @@ TOPIC: ${params.excludedTopics.length > 0 ? 'DO NOT use: ' + params.excludedTopi
 
 STORY RULES:
 1. NEVER reuse a topic or country already listed
-2. Find ONE most surprising fact (fun_fact) — this is the foundation
-3. Build ALL 3 fact slides as ONE story around the fun_fact
-4. Slide 2 = evidence (first concrete detail that deepens the mystery)
-5. Slide 3 = revelation — THE KEY MOMENT — the fun_fact reveal
-6. Slide 4 = explanation (why it happened, what it means — NEW info, no repetition)
-7. Each slide must introduce NEW information — never repeat the same claim
-8. Narrative: mystery → evidence → revelation → explanation → CTA
+2. Find ONE strong fun_fact — if it's not surprising/counterintuitive/remarkable, find a better one
+3. Build ALL 3 fact slides as ONE story: mystery → evidence → revelation → explanation
+4. Each slide must introduce NEW information — never repeat the same claim
+5. Before outputting, run story validation (see system prompt Step 3)
+6. Include story_score and story_summary in your output
 
 HEADLINE RULES:
 - Generate 5-10 candidates for each headline, score with weighted formula, pick best
 - Slide 1: curiosity hook (make them stop scrolling)
-- Slide 3 (fun_fact): the reveal that delivers on the hook's promise
-- Fact headlines: curiosity-driven, never descriptive
+- Slide 3 (revelation): the fun_fact reveal that delivers on the hook's promise
 
 WEAK: "Stone Spires", "UNESCO Landscape"
 STRONG: "A FOREST MADE OF STONE", "THIS PLACE SHOULD NOT EXIST"

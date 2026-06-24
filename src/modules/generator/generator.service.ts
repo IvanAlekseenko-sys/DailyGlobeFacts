@@ -149,9 +149,9 @@ async function generateSingle(
     const content = completion.choices[0]?.message?.content;
     if (!content) throw new Error('Empty response from OpenAI');
 
-    const parsed = JSON.parse(content) as GeneratedPost & { headline_candidates?: string[]; headline_scores?: Record<string, number> };
+    const parsed = JSON.parse(content) as GeneratedPost & { headline_candidates?: string[]; headline_scores?: Record<string, number>; story_score?: number; story_summary?: string };
 
-    // Log headline selection for debugging
+    // Log headline and story quality for debugging
     if (parsed.headline_candidates) {
       logger.info({
         batchId,
@@ -160,6 +160,8 @@ async function generateSingle(
         candidates: parsed.headline_candidates,
         scores: parsed.headline_scores,
         weightedTotal: parsed.headline_scores?.weighted_total,
+        storyScore: parsed.story_score,
+        storySummary: parsed.story_summary,
       }, 'Headline selection');
     }
 
