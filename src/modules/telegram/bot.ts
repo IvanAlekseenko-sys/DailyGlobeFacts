@@ -100,7 +100,10 @@ bot.callbackQuery('cmd_generate', async (ctx) => {
       {
         parse_mode: 'Markdown',
         reply_markup: new InlineKeyboard()
+          .text('📋 Review', `select:${post.id}`)
           .text('👁 Preview', `preview:${post.id}`)
+          .row()
+          .text('📝 Caption', `caption:${post.id}`)
           .text('🔨 Render', `render:${post.id}`)
           .row()
           .text('🔄 Generate More', 'cmd_generate')
@@ -548,7 +551,10 @@ bot.command('generate', async (ctx) => {
       await ctx.reply(formatPost(post), {
         parse_mode: 'Markdown',
         reply_markup: new InlineKeyboard()
+          .text('📋 Review', `select:${post.id}`)
           .text('👁 Preview', `preview:${post.id}`)
+          .row()
+          .text('📝 Caption', `caption:${post.id}`)
           .text('🔨 Render', `render:${post.id}`),
       });
     }
