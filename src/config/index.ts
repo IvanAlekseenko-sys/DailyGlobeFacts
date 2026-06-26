@@ -28,8 +28,10 @@ export const config = {
   instagram: {
     accessToken: optional('INSTAGRAM_ACCESS_TOKEN', ''),
     businessAccountId: optional('INSTAGRAM_BUSINESS_ACCOUNT_ID', ''),
-    appId: optional('INSTAGRAM_APP_ID', ''),
-    appSecret: optional('INSTAGRAM_APP_SECRET', ''),
+    appId: required('INSTAGRAM_APP_ID'),
+    appSecret: required('INSTAGRAM_APP_SECRET'),
+    oauthRedirectUri: required('OAUTH_REDIRECT_URI'),
+    csrfSecret: optional('OAUTH_STATE_SECRET', 'dailyglobe-default-change-me'),
   },
   telegram: {
     botToken: required('TELEGRAM_BOT_TOKEN'),

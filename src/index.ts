@@ -3,6 +3,9 @@ import { logger } from './utils/logger.js';
 import { loadSettings } from './db/settings.js';
 import { bot } from './modules/telegram/bot.js';
 import { carouselService } from './modules/carousel/carousel.service.js';
+import { createServer } from './server/index.js';
+import cron from 'node-cron';
+import { instagramAuthService } from './modules/instagram/auth.service.js';
 
 async function main() {
   logger.info('Starting DailyGlobeFacts...');
@@ -12,6 +15,39 @@ async function main() {
 
   await carouselService.ensureBucket();
   logger.info('Storage bucket ready');
+
+  createServer();
+  logger.info('HTTP server started');
+
+  // Token refresh cron — daily at 03:00
+  cron.schedule('0 3 * * *', async () => {
+    try {
+      if (instagramAuthService.needsRefresh()) {
+        logger.info('Instagram token needs refresh, refreshing...');
+        await instagramAuthService.refreshToken();
+        logger.info('Instagram token refreshed successfully');
+      } else {
+        logger.info('Instagram token OK, no refresh needed');
+      }
+    } catch (err) {
+      logger.error({ error: err }, 'Instagram token refresh failed');
+    }
+  });
+  logger.info('Token refresh cron scheduled (daily 03:00)');
+
+  // Check token on startup
+  try {
+    const { status, daysUntilExpiry } = await instagramAuthService.getStatus();
+    logger.info({ status, daysUntilExpiry }, 'Instagram status on startup');
+    if (status === 'token_expired') {
+      logger.warn('Instagram token expired — user needs to reconnect');
+    } else if (instagramAuthService.needsRefresh()) {
+      await instagramAuthService.refreshToken();
+      logger.info('Instagram token refreshed on startup');
+    }
+  } catch (err) {
+    logger.error({ error: err }, 'Instagram startup check failed');
+  }
 
   await bot.api.setMyCommands([
     { command: 'start', description: 'Main menu' },

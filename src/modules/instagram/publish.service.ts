@@ -1,0 +1,152 @@
+import { instagramAuthService, InstagramAuth } from './auth.service.js';
+import { Post } from '../content/content.types.js';
+import { logger } from '../../utils/logger.js';
+
+const FB_API = 'https://graph.facebook.com/v19.0';
+
+export class InstagramPublishService {
+
+  async publishCarousel(post: Post): Promise<string> {
+    const auth = instagramAuthService.getAuth();
+    if (!auth) throw new Error('Instagram not connected. Use Connect Instagram first.');
+
+    // Pre-publish validation
+    const { allowed, missingScopes } = await instagramAuthService.checkPublishPermissions();
+    if (!allowed) {
+      throw new Error(`Missing permissions: ${missingScopes.join(', ')}. Reconnect Instagram to grant all permissions.`);
+    }
+
+    const { valid } = await instagramAuthService.validateToken();
+    if (!valid) {
+      throw new Error('Instagram token is invalid or expired. Please reconnect.');
+    }
+
+    if (!post.image_urls || post.image_urls.length === 0) {
+      throw new Error('No images rendered. Render the carousel first.');
+    }
+
+    const token = auth.pageAccessToken;
+    const igId = auth.instagramAccountId;
+    const caption = this.buildCaption(post);
+
+    logger.info({ postId: post.id, igId, imageCount: post.image_urls.length }, 'Publishing to Instagram');
+
+    if (post.image_urls.length === 1) {
+      // Single image — not a carousel
+      const mediaId = await this.createSingleMedia(igId, token, post.image_urls[0], caption);
+      const publishedId = await this.publishContainer(igId, token, mediaId);
+      logger.info({ postId: post.id, mediaId: publishedId }, 'Single image published');
+      return publishedId;
+    }
+
+    // Carousel: create parent container with first image
+    const childIds: string[] = [];
+
+    // Create children for slides 2-N
+    for (let i = 1; i < post.image_urls.length; i++) {
+      const childId = await this.createChildMedia(igId, token, post.image_urls[i]);
+      childIds.push(childId);
+    }
+
+    // Create parent container with first image + caption + children
+    const parentId = await this.createCarouselContainer(igId, token, post.image_urls[0], caption, childIds);
+
+    // Publish
+    const publishedId = await this.publishContainer(igId, token, parentId);
+    logger.info({ postId: post.id, mediaId: publishedId, slides: post.image_urls.length }, 'Carousel published');
+    return publishedId;
+  }
+
+  private buildCaption(post: Post): string {
+    const parts: string[] = [];
+    if (post.caption) parts.push(post.caption);
+    if (post.hashtags && post.hashtags.length > 0) {
+      parts.push('', post.hashtags.map(h => h.startsWith('#') ? h : `#${h}`).join(' '));
+    }
+    const caption = parts.join('\n');
+    // Instagram caption limit: 2200 chars
+    return caption.length > 2200 ? caption.substring(0, 2197) + '...' : caption;
+  }
+
+  private async createSingleMedia(igId: string, token: string, imageUrl: string, caption: string): Promise<string> {
+    const res = await fetch(`${FB_API}/${igId}/media`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image_url: imageUrl,
+        caption,
+        access_token: token,
+      }),
+    });
+    const data = await res.json() as { id?: string; error?: any };
+    if (!data.id) throw new Error(`Create media failed: ${JSON.stringify(data.error)}`);
+    return data.id;
+  }
+
+  private async createChildMedia(igId: string, token: string, imageUrl: string): Promise<string> {
+    const res = await fetch(`${FB_API}/${igId}/media`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image_url: imageUrl,
+        is_carousel_item: true,
+        access_token: token,
+      }),
+    });
+    const data = await res.json() as { id?: string; error?: any };
+    if (!data.id) throw new Error(`Create child media failed: ${JSON.stringify(data.error)}`);
+    return data.id;
+  }
+
+  private async createCarouselContainer(
+    igId: string,
+    token: string,
+    imageUrl: string,
+    caption: string,
+    childIds: string[]
+  ): Promise<string> {
+    const res = await fetch(`${FB_API}/${igId}/media`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        media_type: 'CAROUSEL',
+        children: childIds.join(','),
+        caption,
+        access_token: token,
+      }),
+    });
+    const data = await res.json() as { id?: string; error?: any };
+    if (!data.id) throw new Error(`Create carousel failed: ${JSON.stringify(data.error)}`);
+    return data.id;
+  }
+
+  private async publishContainer(igId: string, token: string, containerId: string): Promise<string> {
+    // Poll container status until ready
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const statusRes = await fetch(`${FB_API}/${containerId}?fields=status_code&access_token=${token}`);
+      const statusData = await statusRes.json() as { status_code?: string; error?: any };
+
+      if (statusData.status_code === 'FINISHED') break;
+      if (statusData.status_code === 'ERROR') {
+        throw new Error(`Container processing failed: ${JSON.stringify(statusData)}`);
+      }
+
+      // Wait 2 seconds before next poll
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+
+    const res = await fetch(`${FB_API}/${igId}/media_publish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        creation_id: containerId,
+        access_token: token,
+      }),
+    });
+    const data = await res.json() as { id?: string; error?: any };
+    if (!data.id) throw new Error(`Publish failed: ${JSON.stringify(data.error)}`);
+    return data.id;
+  }
+}
+
+export const instagramPublishService = new InstagramPublishService();

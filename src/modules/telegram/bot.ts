@@ -4,6 +4,8 @@ import { generateBatch, regenerateHooks } from '../generator/generator.service.j
 import { contentService } from '../content/content.service.js';
 import { captionService } from '../content/caption.service.js';
 import { carouselService } from '../carousel/carousel.service.js';
+import { instagramAuthService } from '../instagram/auth.service.js';
+import { instagramPublishService } from '../instagram/publish.service.js';
 import { Post } from '../content/content.types.js';
 import { logger } from '../../utils/logger.js';
 import {
@@ -30,10 +32,11 @@ function getMainKeyboard(): InlineKeyboard {
     .text('🔄 Generate', 'cmd_generate')
     .text('📋 List Drafts', 'cmd_list_draft')
     .row()
+    .text('📸 Instagram', 'cmd_instagram')
     .text('📊 Stats', 'cmd_stats')
+    .row()
     .text('💰 Cost', 'cmd_cost')
     .text('🏦 Budget', 'cmd_budget')
-    .row()
     .text('📁 Categories', 'cmd_categories');
 }
 
@@ -486,6 +489,135 @@ bot.callbackQuery('cmd_budget', async (ctx) => {
     ].join('\n'),
     { reply_markup: getMainKeyboard() }
   );
+});
+
+// =================== INSTAGRAM ===================
+
+bot.callbackQuery('cmd_instagram', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const { status, auth, daysUntilExpiry } = await instagramAuthService.getStatus();
+
+  if (status === 'connected' && auth) {
+    return ctx.reply(
+      [
+        '📸 Instagram Connection',
+        '',
+        `Status: ✅ Connected`,
+        `Account: @${auth.instagramUsername}`,
+        `Page: ${auth.pageName}`,
+        `Connected: ${auth.connectedAt.split('T')[0]}`,
+        `Expires in: ${daysUntilExpiry} days`,
+      ].join('\n'),
+      {
+        reply_markup: new InlineKeyboard()
+          .text('📤 Publish Post', 'cmd_publish_list')
+          .row()
+          .text('🔌 Disconnect', 'cmd_ig_disconnect'),
+      }
+    );
+  }
+
+  if (status === 'token_expired') {
+    return ctx.reply(
+      '📸 Instagram Connection\n\n⚠️ Token expired. Reconnect to continue.',
+      {
+        reply_markup: new InlineKeyboard()
+          .url('🔗 Reconnect Instagram', `https://${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
+      }
+    );
+  }
+
+  return ctx.reply(
+    '📸 Instagram Connection\n\n❌ Not connected.\nClick below to connect:',
+    {
+      reply_markup: new InlineKeyboard()
+        .url('🔗 Connect Instagram', `https://${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
+    }
+  );
+});
+
+bot.callbackQuery('cmd_ig_disconnect', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  await instagramAuthService.disconnect();
+  return ctx.reply('🔌 Instagram disconnected.', { reply_markup: getMainKeyboard() });
+});
+
+bot.callbackQuery('cmd_publish_list', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const renderedPosts = await contentService.getByStatus('rendered');
+  if (renderedPosts.length === 0) {
+    return ctx.reply('Нет постов для публикации.', { reply_markup: getMainKeyboard() });
+  }
+
+  const buttons = new InlineKeyboard();
+  for (let i = 0; i < Math.min(renderedPosts.length, 10); i++) {
+    buttons.text(`${i + 1}. ${renderedPosts[i].headline.substring(0, 30)}`, `publish:${renderedPosts[i].id}`);
+    if ((i + 1) % 2 === 0 || i === Math.min(renderedPosts.length, 10) - 1) {
+      buttons.row();
+    }
+  }
+  buttons.text('📋 Back', 'cmd_instagram').row();
+
+  const list = [
+    '📤 Выбери пост для публикации:',
+    '',
+    ...renderedPosts.slice(0, 10).map((p, i) => `${i + 1}. ${p.headline}`),
+  ].join('\n');
+
+  return ctx.reply(list, { reply_markup: buttons });
+});
+
+bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+
+  // Pre-check
+  const { status } = await instagramAuthService.getStatus();
+  if (status !== 'connected') {
+    return ctx.reply('❌ Instagram not connected. Use 📸 Instagram button first.', {
+      reply_markup: new InlineKeyboard().text('📸 Instagram', 'cmd_instagram'),
+    });
+  }
+
+  const { allowed, missingScopes } = await instagramAuthService.checkPublishPermissions();
+  if (!allowed) {
+    return ctx.reply(`❌ Missing permissions: ${missingScopes.join(', ')}. Reconnect Instagram.`, {
+      reply_markup: new InlineKeyboard().text('📸 Instagram', 'cmd_instagram'),
+    });
+  }
+
+  await ctx.reply('📤 Publishing to Instagram...');
+
+  try {
+    const post = await contentService.getById(postId);
+    if (!post) return ctx.reply('Пост не найден.');
+    if (!post.image_urls?.length) return ctx.reply('❌ No images. Render first.');
+
+    const mediaId = await instagramPublishService.publishCarousel(post);
+    await contentService.markPublished(postId, mediaId);
+
+    return ctx.reply(
+      `✅ Published!\n\n${post.headline}\nInstagram Media ID: ${mediaId}`,
+      { reply_markup: getMainKeyboard() }
+    );
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : 'Unknown error';
+    logger.error({ error: errMsg, postId }, 'Instagram publish failed');
+    await contentService.markFailed(postId, errMsg);
+    return ctx.reply(`❌ Publish failed: ${errMsg}`, {
+      reply_markup: new InlineKeyboard()
+        .text('📸 Instagram', 'cmd_instagram')
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  }
 });
 
 bot.callbackQuery('cmd_categories', async (ctx) => {
