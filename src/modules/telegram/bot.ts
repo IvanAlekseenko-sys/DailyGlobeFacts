@@ -524,7 +524,7 @@ bot.callbackQuery('cmd_instagram', async (ctx) => {
       '📸 Instagram Connection\n\n⚠️ Token expired. Reconnect to continue.',
       {
         reply_markup: new InlineKeyboard()
-          .url('🔗 Reconnect Instagram', `https://${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
+          .url('🔗 Reconnect Instagram', `${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
       }
     );
   }
@@ -533,7 +533,7 @@ bot.callbackQuery('cmd_instagram', async (ctx) => {
     '📸 Instagram Connection\n\n❌ Not connected.\nClick below to connect:',
     {
       reply_markup: new InlineKeyboard()
-        .url('🔗 Connect Instagram', `https://${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
+        .url('🔗 Connect Instagram', `${config.instagram.oauthRedirectUri.replace('/auth/callback', '')}/auth/instagram?chatId=${ctx.from!.id}`),
     }
   );
 });
