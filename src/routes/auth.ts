@@ -9,7 +9,7 @@ export const authRouter = Router();
 const stateStore = new Map<string, string>(); // state → chatId
 
 const FB_API = 'https://graph.facebook.com/v19.0';
-const SCOPES = 'pages_show_list,pages_read_engagement';
+const SCOPES: string = '';
 
 // GET /auth/instagram → redirect to Facebook Login
 authRouter.get('/instagram', (req, res) => {
@@ -26,10 +26,13 @@ authRouter.get('/instagram', (req, res) => {
   const params = new URLSearchParams({
     client_id: config.instagram.appId,
     redirect_uri: config.instagram.oauthRedirectUri,
-    scope: SCOPES,
     response_type: 'code',
     state,
   });
+
+  if (SCOPES) {
+    params.set('scope', SCOPES);
+  }
 
   res.redirect(`https://www.facebook.com/v19.0/dialog/oauth?${params}`);
 });
@@ -111,7 +114,7 @@ authRouter.get('/callback', async (req, res) => {
       pageName,
       expiresAt,
       connectedAt: new Date().toISOString(),
-      scopes: SCOPES.split(','),
+      scopes: SCOPES ? SCOPES.split(',') : ['public_profile'],
     });
 
     logger.info({ igUsername, pageName, expiresAt }, 'Instagram connected via OAuth');
