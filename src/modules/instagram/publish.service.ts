@@ -39,17 +39,17 @@ export class InstagramPublishService {
       return publishedId;
     }
 
-    // Carousel: create parent container with first image
+    // Carousel: ALL images must be children
     const childIds: string[] = [];
 
-    // Create children for slides 2-N
-    for (let i = 1; i < post.image_urls.length; i++) {
+    // Create children for ALL slides (including slide 1)
+    for (let i = 0; i < post.image_urls.length; i++) {
       const childId = await this.createChildMedia(igId, token, post.image_urls[i]);
       childIds.push(childId);
     }
 
-    // Create parent container with first image + caption + children
-    const parentId = await this.createCarouselContainer(igId, token, post.image_urls[0], caption, childIds);
+    // Create parent container with caption + ALL children
+    const parentId = await this.createCarouselContainer(igId, token, caption, childIds);
 
     // Publish
     const publishedId = await this.publishContainer(igId, token, parentId);
@@ -101,7 +101,6 @@ export class InstagramPublishService {
   private async createCarouselContainer(
     igId: string,
     token: string,
-    imageUrl: string,
     caption: string,
     childIds: string[]
   ): Promise<string> {
