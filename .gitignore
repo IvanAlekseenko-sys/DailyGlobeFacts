@@ -3,5 +3,14 @@ dist
 .env
 *.log
 .DS_Store
+
+# Temporary files
 assets/cache/
 preview*/
+test-*.ts
+validate-*.ts
+render-*.ts
+generate-*.ts
+check-*.ts
+create-*.ts
+instagram_auth.json

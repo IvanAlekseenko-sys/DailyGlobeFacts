@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createCanvas } from 'canvas';
+import { logger } from '../../utils/logger.js';
 
 export const CACHE_DIR = path.join(process.cwd(), 'assets', 'cache', 'pexels');
 const WIDTH = 1080;
@@ -36,7 +37,7 @@ class ImageService {
   constructor() {
     this.apiKey = process.env.PEXELS_API_KEY || '';
     if (!this.apiKey) {
-      console.warn('[ImageService] PEXELS_API_KEY not set — photo fetch will fail');
+      logger.warn('PEXELS_API_KEY not set — photo fetch will fail');
     }
     if (!fs.existsSync(CACHE_DIR)) {
       fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -52,7 +53,7 @@ class ImageService {
     });
 
     if (!res.ok) {
-      console.error(`[ImageService] Pexels search failed: ${res.status} ${res.statusText}`);
+      logger.error({ status: res.status, statusText: res.statusText }, 'Pexels search failed');
       return [];
     }
 
