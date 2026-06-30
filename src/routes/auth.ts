@@ -9,7 +9,7 @@ export const authRouter = Router();
 const stateStore = new Map<string, string>(); // state → chatId
 
 const FB_API = 'https://graph.facebook.com/v19.0';
-const SCOPES: string = '';
+const SCOPES: string = 'pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish';
 
 // GET /auth/instagram → redirect to Facebook Login
 authRouter.get('/instagram', (req, res) => {
