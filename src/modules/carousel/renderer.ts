@@ -110,6 +110,19 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     }
   }
   if (line.trim()) lines.push(line.trim());
+
+  // Fix orphan lines: if the last line has only 1 short word, merge with previous
+  if (lines.length > 1) {
+    const last = lines[lines.length - 1];
+    if (last.length <= 3) {
+      const prev = lines[lines.length - 2];
+      const merged = prev + ' ' + last;
+      if (ctx.measureText(merged).width <= maxWidth) {
+        lines.splice(lines.length - 2, 2, merged);
+      }
+    }
+  }
+
   return lines;
 }
 

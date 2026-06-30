@@ -45,7 +45,26 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     }
   }
   if (line) lines.push(line);
+
+  // Fix orphan lines: if the last line has only 1 short word, merge it with previous
+  if (lines.length > 1) {
+    const last = lines[lines.length - 1];
+    if (last.length <= 3) {
+      const prev = lines[lines.length - 2];
+      const merged = prev + ' ' + last;
+      if (ctx.measureText(merged).width <= maxWidth) {
+        lines.splice(lines.length - 2, 2, merged);
+      }
+    }
+  }
+
   return lines.length > 0 ? lines : [''];
+}
+
+function hasOrphanLine(lines: string[]): boolean {
+  if (lines.length < 2) return false;
+  const last = lines[lines.length - 1];
+  return last.length <= 3;
 }
 
 function fitHeroText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, maxHeight: number): { lines: string[]; size: number } {
@@ -53,12 +72,25 @@ function fitHeroText(ctx: CanvasRenderingContext2D, text: string, maxWidth: numb
   ctx.font = font.hero(size);
   let lines = wrapText(ctx, text, maxWidth);
   let h = lines.length * size * 1.15;
-  while (h > maxHeight && size > minSize) {
+
+  // Reduce font size if text is too tall OR if there's an orphan line
+  while ((h > maxHeight || hasOrphanLine(lines)) && size > minSize) {
     size -= 4;
     ctx.font = font.hero(size);
     lines = wrapText(ctx, text, maxWidth);
     h = lines.length * size * 1.15;
   }
+
+  // Final validation: if still orphaned after minSize, try one more merge
+  if (hasOrphanLine(lines) && lines.length > 1) {
+    const last = lines[lines.length - 1];
+    const prev = lines[lines.length - 2];
+    const merged = prev + ' ' + last;
+    if (ctx.measureText(merged).width <= maxWidth) {
+      lines.splice(lines.length - 2, 2, merged);
+    }
+  }
+
   return { lines, size };
 }
 
