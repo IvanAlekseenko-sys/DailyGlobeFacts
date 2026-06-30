@@ -277,8 +277,10 @@ bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
 
     return ctx.reply(summary, {
       reply_markup: new InlineKeyboard()
-        .text('📋 List', 'cmd_list_draft')
-        .text('🔄 Generate', 'cmd_generate'),
+        .text('📤 Publish to Instagram', `publish:${postId}`)
+        .row()
+        .text('📋 Review', `select:${postId}`)
+        .text('📋 List', 'cmd_list_draft'),
     });
   } catch (error) {
     logger.error({ error, postId }, 'Render failed');
