@@ -96,6 +96,13 @@ async function getBg(): Promise<ReturnType<typeof loadImage>> {
 }
 
 // Text wrapping
+function truncateToWords(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const truncated = text.substring(0, maxChars);
+  const lastSpace = truncated.lastIndexOf(' ');
+  return lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated;
+}
+
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
@@ -351,12 +358,11 @@ function drawHookSlide(ctx: CanvasRenderingContext2D, text: string, accent: stri
 
 // TYPE B: Stat — big number + support + visual indicator
 function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string, accent: string, index: number, object?: string) {
-  const heroText = emphasis.toUpperCase().substring(0, 30);
+  const heroText = truncateToWords(emphasis.toUpperCase(), 40);
   let heroSize = 88;
   ctx.font = font.hero(heroSize);
   let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
   let heroH = heroLines.length * heroSize * 1.1;
-
   while (heroH > 250 && heroSize > 48) {
     heroSize -= 8;
     ctx.font = font.hero(heroSize);
@@ -397,7 +403,7 @@ function drawStatSlide(ctx: CanvasRenderingContext2D, emphasis: string, support:
 
 // TYPE C: Split — hero left + support right + visual element
 function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number, object?: string) {
-  const heroText = emphasis.toUpperCase().substring(0, 25);
+  const heroText = truncateToWords(emphasis.toUpperCase(), 40);
   let heroSize = 60;
   ctx.font = font.hero(heroSize);
   let heroLines = wrapText(ctx, heroText, SAFE_WIDTH * 0.5);
@@ -445,7 +451,7 @@ function drawSplitSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: s
 
 // TYPE D: Comparison — centered + comparison line
 function drawComparisonSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, index: number, object?: string) {
-  const heroText = emphasis.toUpperCase().substring(0, 40);
+  const heroText = truncateToWords(emphasis.toUpperCase(), 50);
   let heroSize = 64;
   ctx.font = font.hero(heroSize);
   let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
@@ -507,7 +513,7 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: st
 
 // Hero + Support (default)
 function drawHeroPlusSupportSlide(ctx: CanvasRenderingContext2D, text: string, emphasis: string, accent: string, object?: string) {
-  const heroText = emphasis.toUpperCase().substring(0, 30);
+  const heroText = truncateToWords(emphasis.toUpperCase(), 40);
   let heroSize = 72;
   ctx.font = font.hero(heroSize);
   let heroLines = wrapText(ctx, heroText, SAFE_WIDTH);
@@ -547,7 +553,7 @@ function drawHeroPlusSupportSlide(ctx: CanvasRenderingContext2D, text: string, e
 
 // Hero only
 function drawHeroOnlySlide(ctx: CanvasRenderingContext2D, text: string, accent: string) {
-  const clean = text.toUpperCase().substring(0, 40);
+  const clean = truncateToWords(text.toUpperCase(), 50);
   let size = 72;
   ctx.font = font.hero(size);
   let lines = wrapText(ctx, clean, SAFE_WIDTH);

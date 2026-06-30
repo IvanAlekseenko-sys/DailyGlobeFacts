@@ -31,6 +31,14 @@ const font = {
   counter: `400 20px Montserrat, sans-serif`,
 };
 
+function truncateToWords(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  // Find last complete word that fits
+  const truncated = text.substring(0, maxChars);
+  const lastSpace = truncated.lastIndexOf(' ');
+  return lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated;
+}
+
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
@@ -128,7 +136,7 @@ function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total:
 }
 
 function drawIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string) {
-  const { lines: hookLines, size: hookSize } = fitHeroText(ctx, headline.toUpperCase().substring(0, 40), SAFE_WIDTH, 72, 36, 300);
+  const { lines: hookLines, size: hookSize } = fitHeroText(ctx, truncateToWords(headline.toUpperCase(), 50), SAFE_WIDTH, 72, 36, 300);
   const hookH = hookLines.length * hookSize * 1.15;
 
   const objSize = 20;
@@ -162,7 +170,7 @@ function drawIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object:
 }
 
 function drawFactSlide(ctx: CanvasRenderingContext2D, support: string, emphasis: string) {
-  const { lines: heroLines, size: heroSize } = fitHeroText(ctx, emphasis.toUpperCase().substring(0, 35), SAFE_WIDTH, 64, 36, 200);
+  const { lines: heroLines, size: heroSize } = fitHeroText(ctx, truncateToWords(emphasis.toUpperCase(), 45), SAFE_WIDTH, 64, 36, 200);
   const heroH = heroLines.length * heroSize * 1.15;
 
   const supSize = 30;
