@@ -8,6 +8,8 @@ import { instagramAuthService } from '../instagram/auth.service.js';
 import { instagramPublishService } from '../instagram/publish.service.js';
 import { validationService } from '../instagram/validation.service.js';
 import { auditService } from '../audit/audit.service.js';
+import { queueService } from '../publisher/queue.service.js';
+import { schedulerService } from '../scheduler/scheduler.service.js';
 import { Post } from '../content/content.types.js';
 import { logger } from '../../utils/logger.js';
 import {
@@ -35,11 +37,11 @@ function getMainKeyboard(): InlineKeyboard {
     .text('📋 List Drafts', 'cmd_list_draft')
     .row()
     .text('📸 Instagram', 'cmd_instagram')
-    .text('📊 Stats', 'cmd_stats')
+    .text('📅 Queue', 'cmd_queue')
     .row()
+    .text('📊 Stats', 'cmd_stats')
     .text('💰 Cost', 'cmd_cost')
-    .text('🏦 Budget', 'cmd_budget')
-    .text('📁 Categories', 'cmd_categories');
+    .text('🏦 Budget', 'cmd_budget');
 }
 
 function formatPost(post: Post): string {
@@ -645,6 +647,135 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
         .text('📸 Instagram', 'cmd_instagram')
         .text('📋 List', 'cmd_list_draft'),
     });
+  }
+});
+
+// =================== QUEUE ===================
+
+bot.callbackQuery('cmd_queue', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const entries = await queueService.getQueue();
+
+  if (entries.length === 0) {
+    return ctx.reply('📅 Queue is empty.\n\nNo posts scheduled for publishing.', {
+      reply_markup: getMainKeyboard(),
+    });
+  }
+
+  const lines = [
+    `📅 Publish Queue (${entries.length} posts)`,
+    '',
+    ...entries.map((e, i) => {
+      const status = e.status === 'queued' ? '⏳' : e.status === 'publishing' ? '📤' : e.status === 'published' ? '✅' : '❌';
+      const time = e.scheduled_at
+        ? new Date(e.scheduled_at).toLocaleString('ru-RU', { timeZone: config.app.tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : 'ASAP';
+      return `${i + 1}. ${status} ${e.post?.headline || '?'}\n   🕗 ${time}`;
+    }),
+  ];
+
+  const buttons = new InlineKeyboard();
+  for (let i = 0; i < Math.min(entries.length, 5); i++) {
+    if (entries[i].status === 'queued') {
+      buttons.text(`${i + 1}`, `q_select:${entries[i].id}`);
+    }
+  }
+  buttons.row();
+  buttons.text('📋 Back', 'cmd_list_draft').row();
+
+  return ctx.reply(lines.join('\n'), { reply_markup: buttons });
+});
+
+bot.callbackQuery(/^q_select:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const queueId = ctx.match![1];
+
+  return ctx.reply('Queue item selected:', {
+    reply_markup: new InlineKeyboard()
+      .text('⬆️ Move Up', `q_up:${queueId}`)
+      .text('⬇️ Move Down', `q_down:${queueId}`)
+      .row()
+      .text('🚀 Publish Now', `q_now:${queueId}`)
+      .text('🕗 Reschedule', `q_reschedule:${queueId}`)
+      .row()
+      .text('🗑 Remove', `q_remove:${queueId}`)
+      .text('🔙 Back to Queue', 'cmd_queue'),
+  });
+});
+
+bot.callbackQuery(/^q_up:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+  await queueService.moveUp(ctx.match![1]);
+  return ctx.reply('⬆️ Moved up', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
+});
+
+bot.callbackQuery(/^q_down:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+  await queueService.moveDown(ctx.match![1]);
+  return ctx.reply('⬇️ Moved down', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
+});
+
+bot.callbackQuery(/^q_now:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const queueId = ctx.match![1];
+  await ctx.reply('🚀 Publishing now...');
+
+  try {
+    const entries = await queueService.getQueue();
+    const entry = entries.find(e => e.id === queueId);
+    if (!entry) return ctx.reply('Queue entry not found.');
+
+    const success = await schedulerService.publishEntry(entry);
+    if (success) {
+      return ctx.reply('✅ Published!', { reply_markup: getMainKeyboard() });
+    } else {
+      return ctx.reply('❌ Publish failed.', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
+    }
+  } catch (error) {
+    return ctx.reply(`❌ ${error instanceof Error ? error.message : 'Unknown error'}`, {
+      reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue'),
+    });
+  }
+});
+
+bot.callbackQuery(/^q_reschedule:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  return ctx.reply(
+    '🕗 Send the new date and time in format:\n`YYYY-MM-DD HH:MM`\n\nExample: `2026-07-15 12:00`',
+    {
+      parse_mode: 'Markdown',
+      reply_markup: new InlineKeyboard().text('❌ Cancel', 'cmd_queue'),
+    }
+  );
+});
+
+bot.callbackQuery(/^q_remove:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  await queueService.removeFromQueue(ctx.match![1]);
+  return ctx.reply('🗑 Removed from queue', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
+});
+
+// Handle reschedule date input
+bot.on('message:text', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const text = ctx.message.text.trim();
+  const dateMatch = text.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})$/);
+  if (dateMatch) {
+    const [, date, time] = dateMatch;
+    const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
+    await ctx.reply(`✅ Rescheduled to ${date} ${time}`, { reply_markup: getMainKeyboard() });
   }
 });
 

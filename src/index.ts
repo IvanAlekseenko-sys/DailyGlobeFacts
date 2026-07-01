@@ -6,6 +6,8 @@ import { carouselService } from './modules/carousel/carousel.service.js';
 import { createServer } from './server/index.js';
 import cron from 'node-cron';
 import { instagramAuthService } from './modules/instagram/auth.service.js';
+import { schedulerService } from './modules/scheduler/scheduler.service.js';
+import { notificationService } from './modules/scheduler/notification.service.js';
 
 async function main() {
   logger.info('Starting DailyGlobeFacts...');
@@ -34,6 +36,9 @@ async function main() {
     }
   });
   logger.info('Token refresh cron scheduled (daily 03:00)');
+
+  // Start scheduler (auto-publish + monitoring)
+  schedulerService.start();
 
   // Check token on startup
   try {
