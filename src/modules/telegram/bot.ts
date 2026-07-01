@@ -614,12 +614,14 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
   if (!qa.passed) {
     const failed = qa.checks.filter(c => !c.passed);
     const report = [
-      '❌ QA Validation FAILED',
+      '⚠️ QA Validation Issues',
       '',
       ...failed.map(c => `• ${c.name}: ${c.detail || 'failed'}`),
     ].join('\n');
     return ctx.reply(report, {
       reply_markup: new InlineKeyboard()
+        .text('🚀 Publish Anyway', `force_publish:${postId}`)
+        .row()
         .text('📋 Review', `select:${postId}`)
         .text('📝 Caption', `caption:${postId}`),
     });
@@ -642,6 +644,40 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
     const errMsg = error instanceof Error ? error.message : 'Unknown error';
     logger.error({ error: errMsg, postId }, 'Instagram publish failed');
     await contentService.markFailed(postId, errMsg);
+    return ctx.reply(`❌ Publish failed: ${errMsg}`, {
+      reply_markup: new InlineKeyboard()
+        .text('📸 Instagram', 'cmd_instagram')
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  }
+});
+
+// Force publish — bypass QA validation
+bot.callbackQuery(/^force_publish:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  const post = await contentService.getById(postId);
+  if (!post) return ctx.reply('Пост не найден.');
+
+  await ctx.reply('🚀 Force publishing (QA bypassed)...');
+  await auditService.publishStarted(postId);
+
+  try {
+    const mediaId = await instagramPublishService.publishCarousel(post);
+    await contentService.markPublished(postId, mediaId);
+    await auditService.publishCompleted(postId, mediaId);
+
+    return ctx.reply(
+      `✅ Published!\n\n${post.headline}\nInstagram Media ID: ${mediaId}`,
+      { reply_markup: getMainKeyboard() }
+    );
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : 'Unknown error';
+    logger.error({ error: errMsg, postId }, 'Force publish failed');
+    await contentService.markFailed(postId, errMsg);
+    await auditService.publishFailed(postId, errMsg);
     return ctx.reply(`❌ Publish failed: ${errMsg}`, {
       reply_markup: new InlineKeyboard()
         .text('📸 Instagram', 'cmd_instagram')

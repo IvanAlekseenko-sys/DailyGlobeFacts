@@ -48,12 +48,20 @@ export class ValidationService {
       for (let i = 0; i < post.slides.length; i++) {
         const slide = post.slides[i];
         const hasText = !!slide.text && slide.text.length > 0;
-        if (slide.type !== 'cta') {
+        if (slide.type === 'fact') {
+          // Fact slides need both text and emphasis
           const hasEmphasis = !!slide.emphasis && slide.emphasis.length > 0;
           checks.push({
             name: `slide_${i + 1}_fields`,
             passed: hasText && hasEmphasis,
             detail: hasText && hasEmphasis ? undefined : `Slide ${i + 1}: missing text or emphasis`,
+          });
+        } else if (slide.type === 'intro') {
+          // Intro slides only need text
+          checks.push({
+            name: `slide_${i + 1}_fields`,
+            passed: hasText,
+            detail: hasText ? undefined : `Slide ${i + 1}: missing text`,
           });
         }
       }
