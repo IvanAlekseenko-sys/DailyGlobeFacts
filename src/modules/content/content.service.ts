@@ -4,11 +4,12 @@ import { logger } from '../../utils/logger.js';
 
 export class ContentService {
   private knownColumns = new Set([
-    'topic', 'country', 'category', 'headline', 'description', 'body',
+    'topic', 'country', 'country_code', 'country_flag', 'category', 'headline', 'description', 'body',
     'fun_fact', 'caption', 'caption_version', 'engagement_question',
     'hashtags', 'slides', 'source_name', 'source_url',
     'openai_model', 'prompt_version', 'batch_id', 'batch_index',
     'token_count', 'generation_cost_usd',
+    'music_mood', 'music_genre', 'music_keywords', 'music_energy', 'music_notes', 'content_mood',
   ]);
 
   async create(data: CreatePostDto): Promise<Post> {

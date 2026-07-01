@@ -179,7 +179,21 @@ FORMAT — strict JSON:
   ],
 
   "source_name": "Source",
-  "source_url": "URL"
+  "source_url": "URL",
+
+  "country_code": "ISO 3166-1 alpha-2 code (e.g., GR, JP, BR)",
+  "country_flag": "Emoji flag for the country (e.g., 🇬🇷, 🇯🇵, 🇧🇷). If multiple countries, combine flags.",
+
+  "music_mood": "Primary emotional tone: mysterious, epic, calm, dark, adventurous, mystical, etc.",
+  "music_genre": "Music genre that matches the story: cinematic ambient, epic orchestral, dark atmospheric, etc.",
+  "music_keywords": ["keyword1", "keyword2", "keyword3", "keyword4", "keyword5"],
+  "music_energy": 3,
+  "music_notes": "1-2 sentence description of the ideal soundtrack for this story",
+  "content_mood": {
+    "primary": "mystery|wonder|danger|awe|discovery|history",
+    "secondary": "secondary emotion",
+    "intensity": 3
+  }
 }`;
 
 export function buildUserPrompt(params: {

@@ -19,12 +19,20 @@ const openai = new OpenAI({ apiKey: config.openai.apiKey });
 interface GeneratedPost {
   topic: string;
   country: string;
+  country_code: string;
+  country_flag: string;
   category: string;
   headline: string;
   description: string;
   fun_fact: string;
   hashtags: string[];
   slides: SlideContent[];
+  music_mood: string;
+  music_genre: string;
+  music_keywords: string[];
+  music_energy: number;
+  music_notes: string;
+  content_mood: { primary: string; secondary: string; intensity: number };
   source_name: string;
   source_url: string;
 }
@@ -206,12 +214,20 @@ async function generateSingle(
     const post = await contentService.create({
       topic: parsed.topic,
       country: parsed.country || undefined,
+      country_code: parsed.country_code || undefined,
+      country_flag: parsed.country_flag || undefined,
       category: (parsed.category as any) || 'other',
       headline: parsed.headline,
       description: parsed.description,
       body: parsed.description || '',
       fun_fact: parsed.fun_fact || '',
       slides,
+      music_mood: parsed.music_mood || undefined,
+      music_genre: parsed.music_genre || undefined,
+      music_keywords: parsed.music_keywords || undefined,
+      music_energy: parsed.music_energy || undefined,
+      music_notes: parsed.music_notes || undefined,
+      content_mood: parsed.content_mood || undefined,
       source_name: parsed.source_name,
       source_url: parsed.source_url,
       openai_model: model,

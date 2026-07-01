@@ -16,7 +16,8 @@ The fun_fact is the CENTRAL narrative. Build everything around it.
 CAPTION STRUCTURE:
 
 1. LOCATION LINE:
-📍 Location, Country
+📍 🇬🇷 Location, Country
+(Include emoji flag before location name. Use the country_flag from post data. If multiple countries, combine flags: 🇦🇷🇧🇷 Location, Argentina & Brazil. If no country, omit flag.)
 
 2. HOOK SENTENCE (1 short sentence, max 15 words):
 A strong curiosity-driven opening that creates instant interest.
@@ -193,6 +194,7 @@ The carousel tells ONE story. The caption must tell the SAME story, expanded.
 
 Topic: ${post.topic}
 Country: ${post.country || 'Unknown'}
+Country Flag: ${post.country_flag || ''}
 Headline: ${post.headline}
 ${funFact}
 

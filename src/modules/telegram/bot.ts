@@ -198,180 +198,42 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
   const summary = [
     `*${post.headline}*`,
     '',
-    `📍 ${post.topic}${post.country ? ', ' + post.country : ''}`,
+    `📍 ${post.country_flag || ''} ${post.topic}${post.country ? ', ' + post.country : ''}`,
     `📁 ${post.category} | 📊 ${post.status}`,
     `🤖 ${post.openai_model} | 💰 ${cost}`,
     `📑 ${post.slides?.length || 0} слайдов`,
+  ];
+
+  if (post.music_mood) {
+    summary.push(
+      '',
+      `🎵 Suggested Music`,
+      `Mood: ${post.music_mood}`,
+      `Genre: ${post.music_genre || 'N/A'}`,
+      `Energy: ${'█'.repeat(post.music_energy || 0)}${'░'.repeat(5 - (post.music_energy || 0))} ${post.music_energy || 0}/5`,
+    );
+  }
+
+  summary.push(
     '',
     funFactBlock,
-    funFactBlock ? '' : '',
     captionBlock,
     '',
     hashtags,
-  ].filter(l => l !== undefined).join('\n');
+  );
 
-  // 3. Send review page with full action buttons
-  await ctx.reply(summary, {
+  return ctx.reply(summary.join('\n'), {
     parse_mode: 'Markdown',
     reply_markup: new InlineKeyboard()
-      .text('🔄 Regenerate Caption', `caption:${post.id}`)
-      .text('🔄 Regenerate Hooks', `regenhooks:${post.id}`)
+      .text('📋 Review', `select:${post.id}`)
+      .text('👁 Preview', `preview:${post.id}`)
       .row()
-      .text('👁 All Slides', `preview:${post.id}`)
-      .text('🔨 Render & Upload', `render:${post.id}`)
+      .text('📝 Caption', `caption:${post.id}`)
+      .text('🔨 Render', `render:${post.id}`)
       .row()
-      .text('✅ Approve', `approve:${post.id}`)
-      .text('❌ Reject', `reject:${post.id}`)
-      .row()
-      .text('📋 Back to List', 'cmd_list_draft'),
+      .text('🔄 Generate More', 'cmd_generate')
+      .text('📋 List', 'cmd_list_draft'),
   });
-});
-
-// Preview via button
-bot.callbackQuery(/^preview:(.+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-
-  const postId = ctx.match![1];
-  await ctx.reply('Рендерю превью...');
-
-  try {
-    const buffers = await carouselService.renderPreview(postId);
-
-    for (let i = 0; i < buffers.length; i++) {
-      await ctx.replyWithPhoto(
-        new InputFile(buffers[i], `slide_${i + 1}.png`),
-        { caption: `Слайд ${i + 1}/${buffers.length}` }
-      );
-    }
-
-    const post = await contentService.getById(postId);
-    await ctx.reply('Выбери действие:', {
-      reply_markup: new InlineKeyboard()
-        .text('🔨 Render & Upload', `render:${postId}`)
-        .text('📋 Back to List', 'cmd_list_draft'),
-    });
-  } catch (error) {
-    logger.error({ error, postId }, 'Preview failed');
-    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-});
-
-// Render via button
-bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-
-  const postId = ctx.match![1];
-  await ctx.reply('Собираю карусель...');
-
-  try {
-    const imageUrls = await carouselService.buildCarousel(postId);
-    const post = await contentService.getById(postId);
-
-    const summary = [
-      '✅ Карусель собрана!',
-      '',
-      `${post?.headline}`,
-      `📁 ${post?.category}`,
-      '',
-      'Изображения:',
-      ...imageUrls.map((url, i) => `${i + 1}. ${url}`),
-    ].join('\n');
-
-    return ctx.reply(summary, {
-      reply_markup: new InlineKeyboard()
-        .text('📤 Publish to Instagram', `publish:${postId}`)
-        .row()
-        .text('📋 Review', `select:${postId}`)
-        .text('📋 List', 'cmd_list_draft'),
-    });
-  } catch (error) {
-    logger.error({ error, postId }, 'Render failed');
-    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-});
-
-// Approve via button
-bot.callbackQuery(/^approve:(.+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-
-  const postId = ctx.match![1];
-  try {
-    await contentService.approve(postId);
-    await auditService.telegramApproved(postId);
-    return ctx.reply('✅ Пост одобрен!', {
-      reply_markup: new InlineKeyboard()
-        .text('🔨 Render', `render:${postId}`)
-        .text('📋 List', 'cmd_list_draft'),
-    });
-  } catch (error) {
-    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-});
-
-// Reject via button
-bot.callbackQuery(/^reject:(.+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-
-  const postId = ctx.match![1];
-  try {
-    await contentService.reject(postId, 'Rejected by user');
-    await auditService.telegramRejected(postId, 'Rejected by user');
-    return ctx.reply('❌ Пост отклонён.', {
-      reply_markup: new InlineKeyboard()
-        .text('📋 List', 'cmd_list_draft'),
-    });
-  } catch (error) {
-    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-});
-
-// Caption via button
-bot.callbackQuery(/^caption:(.+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-
-  const postId = ctx.match![1];
-  await ctx.reply('Генерирую caption...');
-
-  try {
-    const post = await contentService.getById(postId);
-    if (!post) return ctx.reply('Пост не найден.');
-
-    const caption = await captionService.generate(post);
-
-    const lines = [
-      `📝 Caption v${caption.version}:`,
-      '',
-      caption.caption,
-    ];
-
-    if (caption.engagement_question) {
-      lines.push('', `💬 ${caption.engagement_question}`);
-    }
-
-    lines.push(
-      '',
-      `🏷 ${caption.hashtags.join(', ')}`,
-      `⭐ Hook score: ${caption.hook_score || '?'}`,
-      `💰 $${(caption.generation_cost_usd || 0).toFixed(4)}`,
-    );
-
-    return ctx.reply(lines.join('\n'), {
-      reply_markup: new InlineKeyboard()
-        .text('🔄 Regenerate', `caption:${postId}`)
-        .text('👁 Preview', `preview:${postId}`)
-        .row()
-        .text('🔨 Render', `render:${postId}`)
-        .text('📋 List', 'cmd_list_draft'),
-    });
-  } catch (error) {
-    logger.error({ error, postId }, 'Caption failed');
-    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
 });
 
 // Regenerate hooks via button

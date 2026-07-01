@@ -14,6 +14,8 @@ export interface Post {
   id: string;
   topic: string;
   country: string | null;
+  country_code: string | null;
+  country_flag: string | null;
   category: FactCategory;
   headline: string;
   description: string | null;
@@ -25,6 +27,12 @@ export interface Post {
   hashtags: string[];
   slides: SlideContent[];
   image_urls: string[];
+  music_mood: string | null;
+  music_genre: string | null;
+  music_keywords: string[];
+  music_energy: number | null;
+  music_notes: string | null;
+  content_mood: { primary: string; secondary: string; intensity: number } | null;
   source_name: string | null;
   source_url: string | null;
   fact_check_status: FactCheckStatus;
@@ -57,6 +65,8 @@ export interface Post {
 export interface CreatePostDto {
   topic: string;
   country?: string;
+  country_code?: string;
+  country_flag?: string;
   category: FactCategory;
   headline: string;
   description?: string;
@@ -68,6 +78,12 @@ export interface CreatePostDto {
   slides: SlideContent[];
   source_name?: string;
   source_url?: string;
+  music_mood?: string;
+  music_genre?: string;
+  music_keywords?: string[];
+  music_energy?: number;
+  music_notes?: string;
+  content_mood?: { primary: string; secondary: string; intensity: number };
   openai_model: string;
   prompt_version: string;
   batch_id: string;
