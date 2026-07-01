@@ -6,6 +6,8 @@ import { captionService } from '../content/caption.service.js';
 import { carouselService } from '../carousel/carousel.service.js';
 import { instagramAuthService } from '../instagram/auth.service.js';
 import { instagramPublishService } from '../instagram/publish.service.js';
+import { validationService } from '../instagram/validation.service.js';
+import { auditService } from '../audit/audit.service.js';
 import { Post } from '../content/content.types.js';
 import { logger } from '../../utils/logger.js';
 import {
@@ -296,6 +298,7 @@ bot.callbackQuery(/^approve:(.+)$/, async (ctx) => {
   const postId = ctx.match![1];
   try {
     await contentService.approve(postId);
+    await auditService.telegramApproved(postId);
     return ctx.reply('✅ Пост одобрен!', {
       reply_markup: new InlineKeyboard()
         .text('🔨 Render', `render:${postId}`)
@@ -314,6 +317,7 @@ bot.callbackQuery(/^reject:(.+)$/, async (ctx) => {
   const postId = ctx.match![1];
   try {
     await contentService.reject(postId, 'Rejected by user');
+    await auditService.telegramRejected(postId, 'Rejected by user');
     return ctx.reply('❌ Пост отклонён.', {
       reply_markup: new InlineKeyboard()
         .text('📋 List', 'cmd_list_draft'),
@@ -581,7 +585,7 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
 
   const postId = ctx.match![1];
 
-  // Pre-check
+  // Pre-check: Instagram connection
   const { status } = await instagramAuthService.getStatus();
   if (status !== 'connected') {
     return ctx.reply('❌ Instagram not connected. Use 📸 Instagram button first.', {
@@ -589,6 +593,7 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
     });
   }
 
+  // Pre-check: permissions
   const { allowed, missingScopes } = await instagramAuthService.checkPublishPermissions();
   if (!allowed) {
     return ctx.reply(`❌ Missing permissions: ${missingScopes.join(', ')}. Reconnect Instagram.`, {
@@ -596,15 +601,36 @@ bot.callbackQuery(/^publish:(.+)$/, async (ctx) => {
     });
   }
 
-  await ctx.reply('📤 Publishing to Instagram...');
+  // Load post and run QA validation
+  const post = await contentService.getById(postId);
+  if (!post) return ctx.reply('Пост не найден.');
 
-  try {
-    const post = await contentService.getById(postId);
-    if (!post) return ctx.reply('Пост не найден.');
-    if (!post.image_urls?.length) return ctx.reply('❌ No images. Render first.');
+  await ctx.reply('🔍 Running pre-publish QA validation...');
 
-    const mediaId = await instagramPublishService.publishCarousel(post);
-    await contentService.markPublished(postId, mediaId);
+  const qa = await validationService.validateForPublish(post);
+
+  if (!qa.passed) {
+    const failed = qa.checks.filter(c => !c.passed);
+    const report = [
+      '❌ QA Validation FAILED',
+      '',
+      ...failed.map(c => `• ${c.name}: ${c.detail || 'failed'}`),
+    ].join('\n');
+    return ctx.reply(report, {
+      reply_markup: new InlineKeyboard()
+        .text('📋 Review', `select:${postId}`)
+        .text('📝 Caption', `caption:${postId}`),
+    });
+  }
+
+  // QA passed — publish
+  await ctx.reply('📤 QA passed. Publishing to Instagram...');
+    await auditService.publishStarted(postId);
+
+    try {
+      const mediaId = await instagramPublishService.publishCarousel(post);
+      await contentService.markPublished(postId, mediaId);
+      await auditService.publishCompleted(postId, mediaId);
 
     return ctx.reply(
       `✅ Published!\n\n${post.headline}\nInstagram Media ID: ${mediaId}`,
