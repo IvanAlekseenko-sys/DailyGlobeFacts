@@ -548,6 +548,29 @@ bot.callbackQuery(/^force_publish:(.+)$/, async (ctx) => {
   }
 });
 
+// Preview via button
+bot.callbackQuery(/^preview:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('Рендерю превью...');
+
+  try {
+    const buffers = await carouselService.renderPreview(postId);
+
+    for (let i = 0; i < buffers.length; i++) {
+      await ctx.replyWithPhoto(
+        new InputFile(buffers[i], `slide_${i + 1}.png`),
+        { caption: `Слайд ${i + 1}/${buffers.length}` }
+      );
+    }
+  } catch (error) {
+    logger.error({ error, postId }, 'Preview failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
 // =================== QUEUE ===================
 
 bot.callbackQuery('cmd_queue', async (ctx) => {
