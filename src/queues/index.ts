@@ -6,7 +6,7 @@ function createQueue(name: string): Queue | null {
   if (!config.redis.url) {
     return null;
   }
-  return new Queue(name, { connection: redisConnection });
+  return new Queue(name, { connection: redisConnection! });
 }
 
 export const generateQueue = createQueue('generate');

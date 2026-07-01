@@ -1,8 +1,12 @@
 import { ConnectionOptions } from 'bullmq';
 import { config } from './index.js';
 
-export const redisConnection: ConnectionOptions = {
-  host: new URL(config.redis.url).hostname,
-  port: parseInt(new URL(config.redis.url).port || '6379'),
-  password: new URL(config.redis.url).password || undefined,
-};
+const redisUrl = config.redis.url;
+
+export const redisConnection: ConnectionOptions | null = redisUrl
+  ? {
+      host: new URL(redisUrl).hostname,
+      port: parseInt(new URL(redisUrl).port || '6379'),
+      password: new URL(redisUrl).password || undefined,
+    }
+  : null;

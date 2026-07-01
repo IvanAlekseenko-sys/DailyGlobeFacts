@@ -65,6 +65,15 @@ async function main() {
   logger.info('Telegram bot polling started');
 
   logger.info({ port: config.app.port }, 'App ready');
+
+  // Graceful shutdown
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, 'Shutdown signal received, stopping...');
+    bot.stop();
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 main().catch((err) => {

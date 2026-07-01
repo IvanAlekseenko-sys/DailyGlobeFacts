@@ -31,7 +31,7 @@ export const config = {
     appId: required('INSTAGRAM_APP_ID'),
     appSecret: required('INSTAGRAM_APP_SECRET'),
     oauthRedirectUri: required('OAUTH_REDIRECT_URI'),
-    csrfSecret: optional('OAUTH_STATE_SECRET', 'dailyglobe-default-change-me'),
+    csrfSecret: optional('OAUTH_STATE_SECRET', ''),
   },
   telegram: {
     botToken: required('TELEGRAM_BOT_TOKEN'),
