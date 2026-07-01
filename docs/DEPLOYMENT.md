@@ -1,145 +1,66 @@
-# Deployment
-
-## Current Infrastructure
-
-| Сервис | Статус | URL |
-|--------|--------|-----|
-| GitHub | ✅ Подключён | https://github.com/IvanAlekseenko-sys/DailyGlobeFacts |
-| Supabase | ✅ Подключён | https://hhuaasnifaywkollvxsb.supabase.co |
-| OpenAI | ✅ Подключён | GPT-5.4-mini |
-| Telegram | ✅ Подключён | @DailyGlobeFactsBot |
-| Railway | ✅ Деплой | https://respectful-happiness.up.railway.app |
-| Instagram | ⏳ Не подключён | — |
-| Redis | ⏳ Не подключён | — |
+# Deployment Guide
 
 ## Railway Deployment
 
-### Project
-- **Name:** respectful-happiness
-- **URL:** https://respectful-happiness.up.railway.app
-- **Status:** Online, 24/7
+**URL:** https://dailyglobefacts-production.up.railway.app
 
-### Environment Variables
+### Auto-deploy
+Push to `main` branch triggers automatic deployment.
 
-```
-OPENAI_API_KEY=sk-...
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_PUBLISHABLE_KEY=...
-SUPABASE_SECRET_KEY=...
-SUPABASE_STORAGE_BUCKET=ig-carousel
-TELEGRAM_BOT_TOKEN=...
-TELEGRAM_CHAT_ID=...
-TELEGRAM_ALLOWED_USERS=...
-NODE_ENV=production
-PORT=3000
-LOG_LEVEL=info
-TZ=Europe/Moscow
+### Manual deploy
+```bash
+railway up
 ```
 
-### Commands
+### Environment Variables (Railway)
+All variables set via `railway variables set KEY=VALUE` or Railway dashboard.
+
+### Health Check
+```
+GET https://dailyglobefacts-production.up.railway.app/health
+```
+Returns component status (Supabase, Instagram, settings).
+
+## Docker
 
 ```bash
-# Login
-railway login
-
-# Initialize project
-railway init
-
-# Set variables
-railway variables set KEY=VALUE
-
-# Check status
-railway status
-
-# View logs
-railway logs
-
-# Redeploy
-railway up
+docker build -f docker/Dockerfile -t dailyglobefacts .
+docker run -p 3000:3000 --env-file .env dailyglobefacts
 ```
 
 ## Local Development
 
-### Start Bot (Windows)
-
-```powershell
-# Bot runs as Scheduled Task
-Start-ScheduledTask -TaskName "DailyGlobeFactsBot"
-
-# Or run directly
-npm run dev
-```
-
-### Stop Bot
-
-```powershell
-Stop-ScheduledTask -TaskName "DailyGlobeFactsBot"
-```
-
-## Environment Variables
-
-```env
-# OpenAI (required)
-OPENAI_API_KEY=sk-...
-OPENAI_MAX_TOKENS=2000
-
-# Supabase (required)
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_PUBLISHABLE_KEY=...
-SUPABASE_SECRET_KEY=...
-SUPABASE_STORAGE_BUCKET=ig-carousel
-
-# Redis (optional for MVP)
-REDIS_URL=
-
-# Instagram (planned)
-INSTAGRAM_ACCESS_TOKEN=
-INSTAGRAM_BUSINESS_ACCOUNT_ID=
-
-# Telegram (required)
-TELEGRAM_BOT_TOKEN=...
-TELEGRAM_CHAT_ID=...
-TELEGRAM_ALLOWED_USERS=...
-
-# App
-NODE_ENV=production
-PORT=3000
-LOG_LEVEL=info
-TZ=Europe/Moscow
-```
-
-## Setup Instructions
-
-### 1. Supabase
-
-1. Create project at https://supabase.com
-2. Run migrations in SQL Editor
-3. Copy credentials to .env
-
-### 2. Telegram Bot
-
-1. Message @BotFather
-2. Create new bot
-3. Copy token to .env
-4. Send /start to get chat_id
-
-### 3. OpenAI
-
-1. Go to https://platform.openai.com/api-keys
-2. Create new key
-3. Add to .env
-
-### 4. Railway
-
 ```bash
-railway login
-railway init
-railway variables set OPENAI_API_KEY=... (all vars)
+npm install
+cp .env.example .env  # Configure all vars
+npm run dev            # Starts bot + HTTP server
 ```
 
-## Monitoring
+## Database Migrations
 
-- **Logs:** `railway logs`
-- **Status:** `railway status`
-- **Costs:** `/cost` command in Telegram
-- **Budget:** `/budget` command in Telegram
+Run in Supabase SQL Editor in order:
+1. `001_initial.sql` — Core schema
+2. `002_rls_fix.sql` — RLS permissions
+3. `003_budget_settings.sql` — Budget config
+4. `004_diversity_settings.sql` — Content diversity
+5. `005_captions.sql` — Caption versioning
+6. `006_publish_queue.sql` — Publishing queue
+7. `007_music_metadata.sql` — Music + country metadata
+
+## Instagram Setup
+
+1. Create Facebook Developer App at developers.facebook.com
+2. Add Facebook Login product
+3. Set Valid OAuth Redirect URIs to callback URL
+4. Enable Client OAuth Login and Web OAuth Login
+5. Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET on Railway
+6. Connect via Telegram bot: 📸 Instagram → 🔗 Connect
+
+## Post-Deploy Checklist
+
+- [ ] `/health` returns 200 with all components OK
+- [ ] `/start` shows main menu
+- [ ] `📸 Instagram` shows connected status
+- [ ] `/generate 1` produces a post
+- [ ] `/preview <id>` renders slides
+- [ ] 📤 Publish works end-to-end

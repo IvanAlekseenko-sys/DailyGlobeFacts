@@ -1,84 +1,68 @@
 # Roadmap
 
-## Completed
+## v1.0 — Reference Implementation (CURRENT)
 
-### Phase 1: Infrastructure ✅
-- [x] Project structure (TypeScript, ESM)
-- [x] GitHub repository
-- [x] Supabase connection (new key system)
-- [x] Database schema (posts, generation_logs, publish_logs, settings)
-- [x] RLS configuration
-- [x] Storage bucket creation
-- [x] Railway deployment (24/7)
-- [x] Windows Scheduled Task (local)
+Status: ✅ Production
 
-### Phase 2: Content Generation ✅
-- [x] OpenAI integration (GPT-5.4-mini)
-- [x] Story-based prompts (one fact per carousel)
-- [x] Batch generation (1-20 posts)
-- [x] Category rotation
-- [x] Country deduplication
-- [x] Token counting and cost calculation
-- [x] Generation logs
-- [x] Budget control
+### Completed
+- Multi-story carousel generation with weighted scoring
+- Photo-based rendering with Pexels API
+- Instagram OAuth connection
+- Instagram carousel publishing
+- Telegram bot with inline keyboards
+- Publishing queue with scheduling
+- Auto-publish scheduler (5min cycle)
+- Token auto-refresh (daily)
+- QA validation before publish
+- Retry logic with exponential backoff
+- Audit logging
+- Health check endpoint
+- Caption versioning (A/B testing)
+- Music metadata (informational)
+- Country flags in captions
 
-### Phase 3: Telegram Bot ✅
-- [x] Bot initialization (grammy)
-- [x] /start, /generate, /list commands
-- [x] /preview, /render commands
-- [x] /stats, /categories, /cost, /budget commands
-- [x] Budget check before generation
-- [x] Admin access control
+### Infrastructure
+- Railway deployment with auto-deploy
+- Supabase database (7 migrations)
+- Express HTTP server (OAuth + health)
+- Graceful shutdown
+- Structured logging (pino)
 
-### Phase 4: Carousel Rendering ✅
-- [x] Canvas renderer (1080x1350)
-- [x] Template background integration
-- [x] Hook, Fact, CTA slide templates
-- [x] Branding and slide counter
-- [x] Supabase Storage upload
-- [x] /preview and /render commands
+---
 
-## In Progress
+## v1.1 — Bug Fixes & Improvements
 
-### Phase 5: Content Quality 🔄
-- [x] Story approach (one fact per carousel)
-- [x] Instagram-style headlines
-- [x] Template-based design
-- [ ] Prompt tuning for better facts
-- [ ] Source verification workflow
+Status: Planned
 
-## Next Steps
+- Improve Pexels photo relevance (better search queries, exclude patterns)
+- Add App Review for Instagram Graph API (unlimited publishing)
+- Caption quality scoring
+- Photo diversity scoring
+- Engagement analytics
 
-### Phase 6: Instagram Integration
-1. Create Facebook Developer App
-2. Connect Instagram Business Account
-3. Implement Instagram Graph API
-4. Add media container creation
-5. Add carousel publishing
-6. Implement token refresh
+## v1.2 — Content Intelligence
 
-### Phase 7: Scheduling
-1. Add cron jobs (generate-batch, publish-ready)
-2. Configurable publish times
-3. Timezone support
+Status: Planned
 
-### Phase 8: Queue System
-1. Set up Redis
-2. Implement BullMQ queues
-3. Add retry logic
+- Topic popularity tracking
+- Best posting time analysis
+- Engagement rate monitoring
+- Content performance dashboard
 
-## Known Issues
+## v2.0 — Multi-Account
 
-1. Emoji flags not rendering (node-canvas limitation)
-2. No approve/reject inline keyboards
-3. No Instagram integration yet
-4. No automated scheduling yet
+Status: Future
 
-## Technical Decisions
+- Multiple Instagram accounts
+- Multiple Telegram admin roles
+- Account-specific queues and scheduling
+- Cross-account analytics
 
-1. **Supabase new keys** — Publishable/Secret instead of legacy
-2. **Settings in DB** — Model and budget configurable without deploy
-3. **Canvas over Puppeteer** — Faster, lighter, no browser dependency
-4. **Story approach** — One fact per carousel, not list of facts
-5. **Template background** — Consistent visual style
-6. **Railway** — 24/7 deployment, no local process management
+## v2.1 — AI Content Optimization
+
+Status: Future
+
+- A/B test caption variants
+- Engagement-based headline learning
+- Automated content quality scoring
+- Topic recommendation engine
