@@ -2,6 +2,37 @@
 
 All notable changes to DailyGlobeFacts.
 
+## [0.6.0] — 2026-06-30
+
+### Added
+- **Publishing Queue** (`queue.service.ts`) — ordered queue with position, scheduling, move up/down, reschedule, remove
+- **Scheduler** (`scheduler.service.ts`) — auto-publish every 5min, queue monitoring every hour
+- **Notifications** (`notification.service.ts`) — Telegram alerts for generated, QA failed, published, failed, retries, queue warnings
+- **QA Validation** (`validation.service.ts`) — pre-publish checks: caption, hashtags, images, slide count, Instagram connection
+- **Audit Logging** (`audit.service.ts`) — structured logs for generation, QA, approval, render, publish, Instagram events
+- **Health Check** — detailed component status: Supabase, settings, Instagram token
+- **Retry Logic** — exponential backoff (5s → 10s → 20s), max 3 retries
+- **Graceful Shutdown** — SIGTERM/SIGINT handlers
+- **Queue UI** — 📅 Queue button, list with positions, Move Up/Down, Publish Now, Reschedule, Remove
+- **DB Migration 006** — publish_queue table
+
+### Changed
+- **Instagram OAuth** — proper Meta OAuth flow with token exchange
+- **Carousel publishing** — all slides as children (fixed first-slide-missing bug)
+- **Health endpoint** — returns component status (503 if degraded)
+- **Main menu** — added Queue button, removed Categories button
+
+### Fixed
+- **Redis crash** — null-safe when REDIS_URL not set
+- **CSRF secret** — removed hardcoded default
+- **Word truncation** — truncateToWords prevents mid-word cutoff (Volca→Volcano)
+- **Orphan lines** — wrapText merges single-character last lines
+- **Console in production** — replaced console.warn/error with pino logger
+
+### Removed
+- 14 test scripts, 12 preview directories, temp cache files
+- Hardcoded CSRF secret default
+
 ## [0.5.0] — 2026-06-23
 
 ### Added

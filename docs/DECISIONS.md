@@ -291,3 +291,58 @@ Every significant decision recorded with context and reasoning.
 - **Problem:** Pexels sometimes returns airplane windows, selfies, tourist photos, or stock watermarks. These look unprofessional for a geography education account.
 - **Decision:** `EXCLUDED_PATTERNS` regex list filters photos by alt text: airplane/aircraft, selfie/portrait, interior/car, tourist/crowd, road sign, stock watermark. Filter applied before diversity selection. Fallback to unfiltered if all filtered results are used.
 - **Reasoning:** Geography carousels need landscape/nature photos, not lifestyle shots. Filtering at selection time is cheap and prevents most bad matches. Fallback ensures the carousel always renders even if all top results are filtered.
+
+---
+
+## D026: Position-based publishing queue
+
+- **Date:** 2026-06-30
+- **Status:** Accepted
+- **Previous approach:** No queue — posts published manually one at a time
+- **Problem:** Manual publishing requires constant attention. No way to schedule posts or manage publish order.
+- **Decision:** Position-based queue in publish_queue table. Posts ordered by position field. Support scheduled_at for time-based publishing. Move up/down, reschedule, remove operations.
+- **Reasoning:** Position-based is simpler than priority-based for a single-account system. Scheduled publishing enables hands-off operation.
+
+---
+
+## D027: Auto-publish scheduler (5-minute cycle)
+
+- **Date:** 2026-06-30
+- **Status:** Accepted
+- **Previous approach:** No auto-publish
+- **Problem:** Scheduled posts need manual trigger at the right time.
+- **Decision:** Scheduler runs every 5 minutes, checks queue for due posts. Monitors queue health hourly.
+- **Reasoning:** 5-minute cycle is frequent enough without being wasteful.
+
+---
+
+## D028: Pre-publish QA validation
+
+- **Date:** 2026-06-30
+- **Status:** Accepted
+- **Previous approach:** No validation before publish
+- **Problem:** Publishing broken carousels or with expired tokens.
+- **Decision:** Mandatory QA: caption, hashtags, images, slide count, Instagram connection. Failed QA cancels publish with detailed report.
+- **Reasoning:** Prevention cheaper than fixing published broken posts.
+
+---
+
+## D029: Exponential backoff retry
+
+- **Date:** 2026-06-30
+- **Status:** Accepted
+- **Previous approach:** Single attempt then failed
+- **Problem:** Transient Instagram API failures waste good posts.
+- **Decision:** 3 retries, exponential backoff (5s → 10s → 20s). Audit logged. Telegram notification on retry.
+- **Reasoning:** Most failures are transient. 3 retries balances reliability vs. time.
+
+---
+
+## D030: Structured audit logging
+
+- **Date:** 2026-06-30
+- **Status:** Accepted
+- **Previous approach:** Only pino logs
+- **Problem:** Important events need persistent storage for debugging.
+- **Decision:** Write to publish_logs on every critical action. Also log to pino.
+- **Reasoning:** publish_logs table already existed but unused. Enables post-mortem analysis.
