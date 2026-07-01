@@ -688,18 +688,6 @@ bot.callbackQuery(/^q_remove:(.+)$/, async (ctx) => {
   return ctx.reply('🗑 Removed from queue', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
 });
 
-// Handle reschedule date input
-bot.on('message:text', async (ctx) => {
-  if (!isAdmin(ctx)) return;
-  if (ctx.message.text.startsWith('/')) return; // skip commands
-  const text = ctx.message.text.trim();
-  const dateMatch = text.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})$/);
-  if (dateMatch) {
-    const [, date, time] = dateMatch;
-    const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
-    await ctx.reply(`✅ Rescheduled to ${date} ${time}`, { reply_markup: getMainKeyboard() });
-  }
-});
 
 bot.callbackQuery('cmd_categories', async (ctx) => {
   await ctx.answerCallbackQuery();
@@ -961,6 +949,45 @@ bot.command('budget', async (ctx) => {
   ];
 
   return ctx.reply(lines.join('\n'));
+});
+
+// Handle reschedule date input — MUST be after all command handlers
+bot.on('message:text', async (ctx) => {
+  if (!isAdmin(ctx)) return;
+  const text = ctx.message.text.trim();
+  const dateMatch = text.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})$/);
+  if (dateMatch) {
+    const [, date, time] = dateMatch;
+    const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
+    await ctx.reply(`✅ Rescheduled to ${date} ${time}`, { reply_markup: getMainKeyboard() });
+  }
+});
+
+bot.command('help', (ctx) => {
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+  return ctx.reply(
+    [
+      '*DailyGlobeFacts Bot — Команды*',
+      '',
+      '*Основные:*',
+      '/start — Главное меню',
+      '/generate — Генерировать 1 пост',
+      '/generate N — Генерировать N постов',
+      '/list — Список draft постов',
+      '/list rendered — Готовые к публикации',
+      '',
+      '*Пост (по ID):*',
+      '/preview ID — Превью карусели',
+      '/render ID — Собрать и загрузить',
+      '',
+      '*Статистика:*',
+      '/stats — Статистика по статусам',
+      '/categories — Баланс категорий',
+      '/cost — Расходы OpenAI',
+      '/budget — Бюджет',
+    ].join('\n'),
+    { parse_mode: 'Markdown', reply_markup: getMainKeyboard() }
+  );
 });
 
 export { bot };
