@@ -951,6 +951,39 @@ bot.command('budget', async (ctx) => {
   return ctx.reply(lines.join('\n'));
 });
 
+bot.command('queue', async (ctx) => {
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const entries = await queueService.getQueue();
+
+  if (entries.length === 0) {
+    return ctx.reply('📅 Queue is empty.', { reply_markup: getMainKeyboard() });
+  }
+
+  const lines = [
+    `📅 Publish Queue (${entries.length})`,
+    '',
+    ...entries.map((e, i) => {
+      const status = e.status === 'queued' ? '⏳' : e.status === 'publishing' ? '📤' : e.status === 'published' ? '✅' : '❌';
+      const time = e.scheduled_at
+        ? new Date(e.scheduled_at).toLocaleString('ru-RU', { timeZone: config.app.tz, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : 'ASAP';
+      return `${i + 1}. ${status} ${e.post?.headline || '?'}\n   🕗 ${time}`;
+    }),
+  ];
+
+  const buttons = new InlineKeyboard();
+  for (let i = 0; i < Math.min(entries.length, 5); i++) {
+    if (entries[i].status === 'queued') {
+      buttons.text(`${i + 1}`, `q_select:${entries[i].id}`);
+    }
+  }
+  buttons.row();
+  buttons.text('📋 Back', 'cmd_list_draft').row();
+
+  return ctx.reply(lines.join('\n'), { reply_markup: buttons });
+});
+
 // Handle reschedule date input — MUST be after all command handlers
 bot.on('message:text', async (ctx) => {
   if (!isAdmin(ctx)) return;
@@ -985,6 +1018,9 @@ bot.command('help', (ctx) => {
       '/categories — Баланс категорий',
       '/cost — Расходы OpenAI',
       '/budget — Бюджет',
+      '',
+      '*Очередь:*',
+      '/queue — Очередь публикации',
     ].join('\n'),
     { parse_mode: 'Markdown', reply_markup: getMainKeyboard() }
   );
