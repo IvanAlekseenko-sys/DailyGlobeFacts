@@ -56,11 +56,16 @@ async function main() {
 
   await bot.api.setMyCommands([
     { command: 'start', description: 'Main menu' },
+    { command: 'help', description: 'All commands' },
     { command: 'generate', description: 'Generate posts' },
-    { command: 'list', description: 'List draft posts' },
+    { command: 'list', description: 'List posts' },
+    { command: 'queue', description: 'Publish queue' },
+    { command: 'preview', description: 'Preview carousel' },
+    { command: 'render', description: 'Build carousel' },
     { command: 'stats', description: 'Statistics' },
     { command: 'cost', description: 'OpenAI costs' },
     { command: 'budget', description: 'Budget limits' },
+    { command: 'categories', description: 'Category balance' },
   ]);
   logger.info('Bot menu commands registered');
 
