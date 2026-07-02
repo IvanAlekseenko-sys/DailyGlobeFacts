@@ -31,6 +31,9 @@ function isAdmin(ctx: Context): boolean {
 // In-memory cache of recent post IDs for numbered selection
 const recentPostsCache: Map<string, Post[]> = new Map();
 
+// Track reschedule state: chatId -> queueId being rescheduled
+const rescheduleState = new Map<string, string>();
+
 function getMainKeyboard(): InlineKeyboard {
   return new InlineKeyboard()
     .text('🔄 Generate', 'cmd_generate')
@@ -725,13 +728,22 @@ bot.callbackQuery(/^q_reschedule:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
+  const queueId = ctx.match![1];
+  rescheduleState.set(ctx.from!.id.toString(), queueId);
+
   return ctx.reply(
-    '🕗 Send the new date and time in format:\n`YYYY-MM-DD HH:MM`\n\nExample: `2026-07-15 12:00`',
+    '🕗 Send the new date and time in format:\n`YYYY-MM-DD HH:MM`\n\nExample: `2026-07-15 20:00`',
     {
       parse_mode: 'Markdown',
-      reply_markup: new InlineKeyboard().text('❌ Cancel', 'cmd_queue'),
+      reply_markup: new InlineKeyboard().text('❌ Cancel', 'cmd_cancel_reschedule'),
     }
   );
+});
+
+bot.callbackQuery('cmd_cancel_reschedule', async (ctx) => {
+  await ctx.answerCallbackQuery();
+  rescheduleState.delete(ctx.from!.id.toString());
+  return ctx.reply('❌ Reschedule cancelled.', { reply_markup: new InlineKeyboard().text('🔙 Queue', 'cmd_queue') });
 });
 
 bot.callbackQuery(/^q_remove:(.+)$/, async (ctx) => {
@@ -1042,11 +1054,19 @@ bot.command('queue', async (ctx) => {
 bot.on('message:text', async (ctx) => {
   if (!isAdmin(ctx)) return;
   const text = ctx.message.text.trim();
+  const chatId = ctx.from!.id.toString();
   const dateMatch = text.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})$/);
   if (dateMatch) {
     const [, date, time] = dateMatch;
     const scheduledAt = new Date(`${date}T${time}:00`).toISOString();
-    await ctx.reply(`✅ Rescheduled to ${date} ${time}`, { reply_markup: getMainKeyboard() });
+    const queueId = rescheduleState.get(chatId);
+    if (queueId) {
+      await queueService.reschedule(queueId, scheduledAt);
+      rescheduleState.delete(chatId);
+      await ctx.reply(`✅ Перенесено на ${date} ${time}`, { reply_markup: new InlineKeyboard().text('📅 Queue', 'cmd_queue') });
+    } else {
+      await ctx.reply(`✅ Время ${date} ${time} зарегистрировано`);
+    }
   }
 });
 
