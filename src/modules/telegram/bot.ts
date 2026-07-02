@@ -1,4 +1,6 @@
 import { Bot, Context, InputFile, InlineKeyboard } from 'grammy';
+import * as fs from 'fs';
+import * as path from 'path';
 import { config } from '../../config/index.js';
 import { generateBatch, regenerateHooks } from '../generator/generator.service.js';
 import { contentService } from '../content/content.service.js';
@@ -234,9 +236,51 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
       .text('📝 Caption', `caption:${post.id}`)
       .text('🔨 Render', `render:${post.id}`)
       .row()
-      .text('🔄 Generate More', 'cmd_generate')
+      .text('🔄 New Images', `newimages:${post.id}`)
+      .text('🔄 Regen Hooks', `regenhooks:${post.id}`)
+      .row()
+      .text('📤 Publish Now', `publish:${post.id}`)
+      .text('📅 Put in Queue', `queue_add:${post.id}`)
+      .row()
       .text('📋 List', 'cmd_list_draft'),
   });
+});
+
+// New images — clear photo cache and re-render
+bot.callbackQuery(/^newimages:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+
+  // Clear photo cache to force new images
+  const cacheDir = path.join(process.cwd(), 'assets', 'cache', 'pexels');
+  if (fs.existsSync(cacheDir)) {
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
+  }
+
+  await ctx.reply('🔄 Собираю карусель с новыми изображениями...');
+
+  try {
+    const imageUrls = await carouselService.buildCarousel(postId);
+    const post = await contentService.getById(postId);
+
+    return ctx.reply(
+      `✅ Новые изображения загружены!\n\n${post?.headline}`,
+      {
+        reply_markup: new InlineKeyboard()
+          .text('📤 Publish Now', `publish:${postId}`)
+          .text('📅 Put in Queue', `queue_add:${postId}`)
+          .row()
+          .text('📋 Review', `select:${postId}`)
+          .text('📋 List', 'cmd_list_draft'),
+      }
+    );
+  } catch (error) {
+    logger.error({ error, postId }, 'New images render failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 });
 
 // Regenerate hooks via button
@@ -1050,6 +1094,29 @@ bot.command('queue', async (ctx) => {
   return ctx.reply(lines.join('\n'), { reply_markup: buttons });
 });
 
+// /help — MUST be before bot.on('message:text')
+bot.command('help', (ctx) => {
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+  return ctx.reply(
+    [
+      '*DailyGlobeFacts Bot — Команды*',
+      '',
+      '/start — Главное меню',
+      '/help — Все команды',
+      '/generate — Генерировать посты',
+      '/list — Список постов',
+      '/queue — Очередь публикации',
+      '/preview ID — Превью карусели',
+      '/render ID — Собрать карусель',
+      '/stats — Статистика',
+      '/cost — Расходы OpenAI',
+      '/budget — Бюджет',
+      '/categories — Баланс категорий',
+    ].join('\n'),
+    { parse_mode: 'Markdown', reply_markup: getMainKeyboard() }
+  );
+});
+
 // Handle reschedule date input — MUST be after all command handlers
 bot.on('message:text', async (ctx) => {
   if (!isAdmin(ctx)) return;
@@ -1068,36 +1135,6 @@ bot.on('message:text', async (ctx) => {
       await ctx.reply(`✅ Время ${date} ${time} зарегистрировано`);
     }
   }
-});
-
-bot.command('help', (ctx) => {
-  if (!isAdmin(ctx)) return ctx.reply('Access denied');
-  return ctx.reply(
-    [
-      '*DailyGlobeFacts Bot — Команды*',
-      '',
-      '*Основные:*',
-      '/start — Главное меню',
-      '/generate — Генерировать 1 пост',
-      '/generate N — Генерировать N постов',
-      '/list — Список draft постов',
-      '/list rendered — Готовые к публикации',
-      '',
-      '*Пост (по ID):*',
-      '/preview ID — Превью карусели',
-      '/render ID — Собрать и загрузить',
-      '',
-      '*Статистика:*',
-      '/stats — Статистика по статусам',
-      '/categories — Баланс категорий',
-      '/cost — Расходы OpenAI',
-      '/budget — Бюджет',
-      '',
-      '*Очередь:*',
-      '/queue — Очередь публикации',
-    ].join('\n'),
-    { parse_mode: 'Markdown', reply_markup: getMainKeyboard() }
-  );
 });
 
 export { bot };
