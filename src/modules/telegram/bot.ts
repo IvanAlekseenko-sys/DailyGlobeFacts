@@ -571,6 +571,41 @@ bot.callbackQuery(/^preview:(.+)$/, async (ctx) => {
   }
 });
 
+// Render via button
+bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('Собираю карусель...');
+
+  try {
+    const imageUrls = await carouselService.buildCarousel(postId);
+    const post = await contentService.getById(postId);
+
+    const summary = [
+      '✅ Карусель собрана!',
+      '',
+      `${post?.headline}`,
+      `📁 ${post?.category}`,
+      '',
+      'Изображения:',
+      ...imageUrls.map((url, i) => `${i + 1}. ${url}`),
+    ].join('\n');
+
+    return ctx.reply(summary, {
+      reply_markup: new InlineKeyboard()
+        .text('📤 Publish to Instagram', `publish:${postId}`)
+        .row()
+        .text('📋 Review', `select:${postId}`)
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    logger.error({ error, postId }, 'Render failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
 // =================== QUEUE ===================
 
 bot.callbackQuery('cmd_queue', async (ctx) => {
