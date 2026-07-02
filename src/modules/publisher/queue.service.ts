@@ -20,6 +20,12 @@ export interface QueueEntry {
 class QueueService {
 
   async addToQueue(postId: string, scheduledAt?: string): Promise<QueueEntry> {
+    // Auto-schedule if no explicit time provided
+    let finalScheduledAt = scheduledAt;
+    if (!finalScheduledAt) {
+      finalScheduledAt = await this.calculateNextSlot();
+    }
+
     // Get next position
     const { data: lastEntry } = await supabase
       .from('publish_queue')
@@ -35,7 +41,7 @@ class QueueService {
       .insert({
         post_id: postId,
         position,
-        scheduled_at: scheduledAt || null,
+        scheduled_at: finalScheduledAt,
         status: 'queued',
       })
       .select()
@@ -211,6 +217,41 @@ class QueueService {
     if (exceededRetries) {
       logger.warn({ queueId, retryCount: newRetryCount }, 'Max retries exceeded');
     }
+  }
+
+  private async calculateNextSlot(): Promise<string> {
+    const tz = 'Europe/Moscow';
+
+    // Get the last scheduled time in the queue
+    const { data: lastScheduled } = await supabase
+      .from('publish_queue')
+      .select('scheduled_at')
+      .eq('status', 'queued')
+      .not('scheduled_at', 'is', null)
+      .order('scheduled_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (lastScheduled?.scheduled_at) {
+      // Schedule for the day AFTER the last scheduled post at 20:00
+      const lastDate = new Date(lastScheduled.scheduled_at);
+      const nextDate = new Date(lastDate);
+      nextDate.setDate(nextDate.getDate() + 1);
+      nextDate.setHours(20, 0, 0, 0);
+      return nextDate.toISOString();
+    }
+
+    // No posts in queue — schedule for today at 20:00
+    const now = new Date();
+    const todayAt20 = new Date(now);
+    todayAt20.setHours(20, 0, 0, 0);
+
+    // If it's already past 20:00, schedule for tomorrow
+    if (now >= todayAt20) {
+      todayAt20.setDate(todayAt20.getDate() + 1);
+    }
+
+    return todayAt20.toISOString();
   }
 }
 
