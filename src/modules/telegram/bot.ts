@@ -595,7 +595,8 @@ bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
 
     return ctx.reply(summary, {
       reply_markup: new InlineKeyboard()
-        .text('📤 Publish to Instagram', `publish:${postId}`)
+        .text('📤 Publish Now', `publish:${postId}`)
+        .text('📅 Put in Queue', `queue_add:${postId}`)
         .row()
         .text('📋 Review', `select:${postId}`)
         .text('📋 List', 'cmd_list_draft'),
@@ -607,6 +608,24 @@ bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
 });
 
 // =================== QUEUE ===================
+
+// Add to queue via button
+bot.callbackQuery(/^queue_add:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  try {
+    await queueService.addToQueue(postId);
+    return ctx.reply('📅 Добавлено в очередь!', {
+      reply_markup: new InlineKeyboard()
+        .text('📅 Queue', 'cmd_queue')
+        .text('🚀 Publish Now', `publish:${postId}`),
+    });
+  } catch (error) {
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
 
 bot.callbackQuery('cmd_queue', async (ctx) => {
   await ctx.answerCallbackQuery();
