@@ -21,8 +21,8 @@ class SchedulerService {
       await this.processQueue();
     });
 
-    // Queue monitoring every hour
-    cron.schedule('0 * * * *', async () => {
+    // Queue monitoring — twice daily at 12:00 and 18:00
+    cron.schedule('0 12,18 * * *', async () => {
       await this.monitorQueue();
     });
 
@@ -104,17 +104,14 @@ class SchedulerService {
   async monitorQueue(): Promise<void> {
     try {
       const queued = await queueService.getQueuedCount();
-      const upcoming = await queueService.getUpcomingCount();
 
       if (queued === 0) {
         await notificationService.notifyQueueEmpty();
-      } else if (upcoming === 0) {
-        await notificationService.notifyNoUpcoming();
-      } else if (upcoming <= 3) {
-        await notificationService.notifyLowQueue(upcoming);
+      } else if (queued <= 2) {
+        await notificationService.notifyLowQueue(queued);
       }
 
-      logger.info({ queued, upcoming }, 'Queue status');
+      logger.info({ queued }, 'Queue status');
     } catch (err) {
       logger.error({ error: err }, 'Queue monitoring failed');
     }
