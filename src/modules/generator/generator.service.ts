@@ -49,6 +49,7 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
   const promptVersion = getPromptVersion();
   const excludedCountries = await contentService.getPublishedCountries();
   const excludedTopics = await contentService.getExistingTopics();
+  const excludedCategories = await contentService.getExistingCategories();
 
   logger.info({ batchId, count, model, promptVersion, excludedCountries: excludedCountries.length, excludedTopics: excludedTopics.length }, 'Starting batch generation');
 
@@ -67,6 +68,7 @@ export async function generateBatch(count: number): Promise<{ batchId: string; p
         count,
         excludedCountries,
         excludedTopics,
+        excludedCategories,
         batchCountries,
         batchCategories,
         batchTopics,
@@ -126,6 +128,7 @@ async function generateSingle(
   batchSize: number,
   globalExcludedCountries: string[],
   globalExcludedTopics: string[],
+  globalExcludedCategories: string[],
   batchCountries: string[],
   batchCategories: string[],
   batchTopics: string[],
@@ -134,11 +137,12 @@ async function generateSingle(
 ): Promise<Post | null> {
   const allExcludedCountries = [...globalExcludedCountries, ...batchCountries];
   const allExcludedTopics = [...globalExcludedTopics, ...batchTopics];
+  const allExcludedCategories = [...globalExcludedCategories, ...batchCategories];
 
   const userPrompt = buildUserPrompt({
     excludedCountries: allExcludedCountries,
     excludedTopics: allExcludedTopics,
-    excludedCategories: batchCategories,
+    excludedCategories: allExcludedCategories,
     batchIndex: index,
     batchSize,
   });

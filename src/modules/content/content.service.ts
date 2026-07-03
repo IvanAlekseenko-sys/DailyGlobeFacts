@@ -213,6 +213,16 @@ export class ContentService {
     return [...new Set((data || []).map((r: { topic: string }) => r.topic).filter(Boolean))];
   }
 
+  async getExistingCategories(): Promise<string[]> {
+    const balance = await this.getCategoryBalance();
+    // Exclude the most common category to force rotation
+    const sorted = Object.entries(balance).sort((a, b) => b[1] - a[1]);
+    if (sorted.length > 0) {
+      return [sorted[0][0]];
+    }
+    return [];
+  }
+
   async getCategoryBalance(): Promise<Record<string, number>> {
     const { data, error } = await supabase
       .from('posts')
