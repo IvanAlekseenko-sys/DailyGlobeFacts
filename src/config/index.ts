@@ -42,6 +42,6 @@ export const config = {
     nodeEnv: optional('NODE_ENV', 'development'),
     port: parseInt(optional('PORT', '3000')),
     logLevel: optional('LOG_LEVEL', 'info'),
-    tz: optional('TZ', 'Europe/Moscow'),
+    tz: optional('TZ', 'Europe/Berlin'),
   },
 } as const;

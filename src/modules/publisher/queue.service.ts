@@ -1,4 +1,5 @@
 import { supabase } from '../../db/supabase.js';
+import { config } from '../../config/index.js';
 import { Post } from '../content/content.types.js';
 import { contentService } from '../content/content.service.js';
 import { logger } from '../../utils/logger.js';
@@ -220,7 +221,7 @@ class QueueService {
   }
 
   private async calculateNextSlot(): Promise<string> {
-    const tz = 'Europe/Moscow';
+    const tz = config.app.tz;
 
     // Get the last scheduled time in the queue
     const { data: lastScheduled } = await supabase
