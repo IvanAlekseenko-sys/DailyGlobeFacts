@@ -237,6 +237,13 @@ async function renderPhotoSlide(slide: SlideContent, category: string, index: nu
   return canvas.toBuffer('image/png');
 }
 
+// Global offset for "New Images" — randomizes photo selection
+let newImageOffset = 0;
+
+export function setNewImageOffset(offset: number): void {
+  newImageOffset = offset;
+}
+
 async function fetchPhotoTracked(query: string, category: string, usedIds: Set<number>): Promise<{ path: string; id: number } | null> {
   const enriched = enrichSearchQuery(query, category);
   const photos = await imageService.searchPhotos(enriched, 10);
@@ -244,7 +251,11 @@ async function fetchPhotoTracked(query: string, category: string, usedIds: Set<n
 
   const filtered = photos.filter(p => !usedIds.has(p.id) && isPhotoRelevant(p));
   const fallback = photos.filter(p => !usedIds.has(p.id));
-  const photo = filtered[0] || fallback[0] || photos[0];
+
+  // Use offset to pick different photos on "New Images" requests
+  const candidates = filtered.length > 0 ? filtered : fallback.length > 0 ? fallback : photos;
+  const idx = candidates.length > 1 ? newImageOffset % candidates.length : 0;
+  const photo = candidates[idx];
   usedIds.add(photo.id);
 
   const cachedPath = path.join(CACHE_DIR, `pexels_${photo.id}.jpg`);

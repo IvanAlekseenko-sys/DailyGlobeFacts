@@ -246,19 +246,23 @@ bot.callbackQuery(/^select:(.+)$/, async (ctx) => {
   });
 });
 
-// New images — clear photo cache and re-render
+// New images — clear photo cache and re-render with different photos
 bot.callbackQuery(/^newimages:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   if (!isAdmin(ctx)) return ctx.reply('Access denied');
 
   const postId = ctx.match![1];
 
-  // Clear photo cache to force new images
+  // Clear photo cache
   const cacheDir = path.join(process.cwd(), 'assets', 'cache', 'pexels');
   if (fs.existsSync(cacheDir)) {
     fs.rmSync(cacheDir, { recursive: true, force: true });
     fs.mkdirSync(cacheDir, { recursive: true });
   }
+
+  // Random offset to pick different photos from search results
+  const { setNewImageOffset } = await import('../carousel/photo-renderer.js');
+  setNewImageOffset(Math.floor(Math.random() * 100));
 
   await ctx.reply('🔄 Собираю карусель с новыми изображениями...');
 
