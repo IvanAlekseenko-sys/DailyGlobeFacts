@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { queueService } from '../publisher/queue.service.js';
+import { carouselService } from '../carousel/carousel.service.js';
 import { instagramPublishService } from '../instagram/publish.service.js';
 import { instagramAuthService } from '../instagram/auth.service.js';
 import { contentService } from '../content/content.service.js';
@@ -48,10 +49,27 @@ class SchedulerService {
 
     try {
       // Load post
-      const post = await contentService.getById(entry.post_id);
+      let post = await contentService.getById(entry.post_id);
       if (!post) {
         logger.error({ postId: entry.post_id }, 'Post not found');
         return false;
+      }
+
+      // Auto-render if no images
+      if (!post.image_urls || post.image_urls.length === 0) {
+        logger.info({ postId: entry.post_id }, 'Auto-rendering: no images found');
+        await auditService.renderStarted(entry.post_id);
+        try {
+          const imageUrls = await carouselService.buildCarousel(entry.post_id);
+          post = (await contentService.getById(entry.post_id))!;
+          logger.info({ postId: entry.post_id, imageCount: imageUrls.length }, 'Auto-render complete');
+          await auditService.renderCompleted(entry.post_id, imageUrls.length);
+        } catch (renderErr: any) {
+          logger.error({ error: renderErr.message, postId: entry.post_id }, 'Auto-render failed');
+          await auditService.renderFailed(entry.post_id, renderErr.message);
+          await queueService.markFailed(entry.id, `Auto-render failed: ${renderErr.message}`);
+          return false;
+        }
       }
 
       // Validate
