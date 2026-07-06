@@ -703,7 +703,7 @@ bot.callbackQuery('cmd_queue', async (ctx) => {
   ];
 
   const buttons = new InlineKeyboard();
-  for (let i = 0; i < Math.min(entries.length, 5); i++) {
+  for (let i = 0; i < entries.length; i++) {
     if (entries[i].status === 'queued') {
       buttons.text(`${i + 1}`, `q_select:${entries[i].id}`);
     }
@@ -1087,7 +1087,7 @@ bot.command('queue', async (ctx) => {
   ];
 
   const buttons = new InlineKeyboard();
-  for (let i = 0; i < Math.min(entries.length, 5); i++) {
+  for (let i = 0; i < entries.length; i++) {
     if (entries[i].status === 'queued') {
       buttons.text(`${i + 1}`, `q_select:${entries[i].id}`);
     }
