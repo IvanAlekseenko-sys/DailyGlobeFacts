@@ -75,9 +75,13 @@ export class InstagramPublishService {
   private buildCaption(post: Post): string {
     const parts: string[] = [];
     if (post.caption) parts.push(post.caption);
-    if (post.hashtags && post.hashtags.length > 0) {
+
+    // Only add hashtags if caption doesn't already contain them
+    const captionAlreadyHasTags = post.caption && post.caption.includes('#');
+    if (!captionAlreadyHasTags && post.hashtags && post.hashtags.length > 0) {
       parts.push('', post.hashtags.map(h => h.startsWith('#') ? h : `#${h}`).join(' '));
     }
+
     const caption = parts.join('\n');
     // Instagram caption limit: 2200 chars
     return caption.length > 2200 ? caption.substring(0, 2197) + '...' : caption;
