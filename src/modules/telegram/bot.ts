@@ -622,6 +622,51 @@ bot.callbackQuery(/^preview:(.+)$/, async (ctx) => {
   }
 });
 
+// Caption via button
+bot.callbackQuery(/^caption:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery();
+  if (!isAdmin(ctx)) return ctx.reply('Access denied');
+
+  const postId = ctx.match![1];
+  await ctx.reply('📝 Генерирую caption...');
+
+  try {
+    const post = await contentService.getById(postId);
+    if (!post) return ctx.reply('Пост не найден.');
+
+    const caption = await captionService.generate(post);
+
+    const lines = [
+      `📝 Caption v${caption.version}:`,
+      '',
+      caption.caption,
+    ];
+
+    if (caption.engagement_question) {
+      lines.push('', `💬 ${caption.engagement_question}`);
+    }
+
+    lines.push(
+      '',
+      `🏷 ${caption.hashtags.join(', ')}`,
+      `⭐ Hook score: ${caption.hook_score || '?'}`,
+      `💰 $${(caption.generation_cost_usd || 0).toFixed(4)}`,
+    );
+
+    return ctx.reply(lines.join('\n'), {
+      reply_markup: new InlineKeyboard()
+        .text('🔄 Regenerate', `caption:${postId}`)
+        .text('👁 Preview', `preview:${postId}`)
+        .row()
+        .text('🔨 Render', `render:${postId}`)
+        .text('📋 List', 'cmd_list_draft'),
+    });
+  } catch (error) {
+    logger.error({ error, postId }, 'Caption failed');
+    return ctx.reply(`Ошибка: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+});
+
 // Render via button
 bot.callbackQuery(/^render:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
