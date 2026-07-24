@@ -2,6 +2,22 @@
 
 All notable changes to DailyGlobeFacts.
 
+## [1.0.1] — 2026-07-11
+
+### Fixed
+- **Caption callback handler** — inline button "📝 Caption" was missing its callback handler, so clicking did nothing
+- **/help command** — was registered after `bot.on('message:text')` and never triggered; moved before text handler
+- **New Images button** — photos weren't actually changing because Pexels returns same results; added random offset to photo selection
+- **Timezone** — hardcoded `Europe/Moscow` in queue.service.ts; changed to read from config (`Europe/Berlin`)
+- **Category rotation** — `/generate 1` always picked "geography"; now excludes the most-used category from DB
+- **Queue monitoring** — was hourly, changed to twice daily (12:00 + 18:00); fixed low-queue warning counting `upcoming` instead of `queued`
+- **Queue button limit** — only showed buttons for first 5 queue items; now shows all
+- **Hashtag dedup** — published captions contained hashtags twice (from AI + from buildCaption); now checks before appending
+- **Scheduler auto-render** — posts queued without images now auto-render before QA validation
+- **Reschedule** — no longer tracked which queue entry to update; added state tracking per user
+- **Telegram menu** — registered only 6 of 11 commands; now all 11 registered
+- **Dead code cleanup** — removed unused BullMQ queues module
+
 ## [0.6.0] — 2026-06-30
 
 ### Added
