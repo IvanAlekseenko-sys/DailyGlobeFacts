@@ -4,7 +4,7 @@
 
 ## Production: PAUSED (since 2026-11-21)
 
-- **Railway:** service `DailyGlobeFacts` (`production`) — active deployment removed (`railway down`) to stop compute/memory charges; env vars (18), domain (`https://dailyglobefacts-production.up.railway.app`), and GitHub link preserved
+- **Railway:** service `DailyGlobeFacts` (`production`) — active deployment removed (`railway down`), auto-deploy on `main` disabled; env vars (18), domain (`https://dailyglobefacts-production.up.railway.app`), and GitHub link preserved
 - **Supabase:** project `DailyGlobeFacts` (`hhuaasnifaywkollvxsb`, `eu-west-1`) — `INACTIVE` (paused)
 - **Windows Scheduled Task:** `DailyGlobeFactsBot` — `Disabled`
 - **Instagram:** `@daily.globe.facts` (Business, OAuth; will require reconnect via `📸 Instagram → 🔗 Connect` after >60 days pause)

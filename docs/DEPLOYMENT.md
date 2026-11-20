@@ -18,7 +18,7 @@ To resume:
 3. Reconnect Instagram in Telegram bot (`📸 Instagram → 🔗 Connect`) if paused > 60 days
 
 ### Auto-deploy
-Push to `main` branch triggers automatic deployment.
+Auto-deploy on push to `main` is currently **disabled** in Railway service settings (to prevent accidental restarts while paused). Re-enable it in Railway or deploy manually when resuming.
 
 ### Manual deploy
 ```bash
