@@ -68,15 +68,15 @@ carouselService.buildCarousel(postId):
   - status: approved → rendered
 ```
 
-### 3. Publishing (planned)
+### 3. Publishing
 
 ```
 Instagram Graph API:
-  - createMediaContainer (each slide)
+  - createMediaContainer (each slide as child)
   - createCarouselContainer
   - publish
        ↓
-status: rendered → scheduled → published
+status: rendered → queued → publishing → published
 ```
 
 ## Story Approach
@@ -132,11 +132,11 @@ Slide 6 — CTA (Follow @DailyGlobeFacts)
 
 ## Deployment
 
-### Railway (Production)
+### Railway (Production — currently Paused as of 2026-11-21)
 
-- **URL:** https://respectful-happiness.up.railway.app
+- **URL:** https://dailyglobefacts-production.up.railway.app
 - **Service:** DailyGlobeFacts
-- **Status:** Online, 24/7
+- **Status:** Paused (active deployment removed via `railway down`; env vars and domain preserved)
 
 ### Local Development
 
@@ -144,10 +144,11 @@ Slide 6 — CTA (Follow @DailyGlobeFacts)
 npm run dev  # Development with hot reload
 ```
 
-### Scheduled Task (Windows)
+### Scheduled Task (Windows — Disabled)
 
 ```powershell
-# Bot runs as Windows Scheduled Task
+# Local Windows task is disabled; enable/start only for local runs
+Enable-ScheduledTask -TaskName "DailyGlobeFactsBot"
 Start-ScheduledTask -TaskName "DailyGlobeFactsBot"
 Stop-ScheduledTask -TaskName "DailyGlobeFactsBot"
 ```

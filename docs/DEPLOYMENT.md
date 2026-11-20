@@ -3,6 +3,19 @@
 ## Railway Deployment
 
 **URL:** https://dailyglobefacts-production.up.railway.app
+**Current status (2026-11-21):** Paused — active deployment removed (`railway down`), Supabase project paused (`INACTIVE`), local Windows task `DailyGlobeFactsBot` disabled.
+
+### Pause & Resume
+
+To pause without losing configuration:
+1. Remove active Railway deployment: `railway down -p <projectId> -e production -s <serviceId> -y` (keeps env vars, domain, and GitHub link)
+2. Pause Supabase project (`DailyGlobeFacts`)
+3. Disable local Windows task if configured: `Disable-ScheduledTask -TaskName "DailyGlobeFactsBot"`
+
+To resume:
+1. Restore Supabase project (`DailyGlobeFacts`) in Supabase dashboard
+2. Trigger **Redeploy** in Railway dashboard (or `railway up` / push to `main`)
+3. Reconnect Instagram in Telegram bot (`📸 Instagram → 🔗 Connect`) if paused > 60 days
 
 ### Auto-deploy
 Push to `main` branch triggers automatic deployment.

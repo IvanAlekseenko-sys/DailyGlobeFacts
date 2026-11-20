@@ -1,26 +1,25 @@
 # CURRENT_STATE.md
 
-> Last updated: 2026-07-11
+> Last updated: 2026-11-21
 
-## Production: LIVE
+## Production: PAUSED (since 2026-11-21)
 
-- Railway: https://dailyglobefacts-production.up.railway.app
-- Instagram: @daily.globe.facts (Business, OAuth connected)
-- Token expiry: ~55 days
-- Auto-publish: every 5 minutes
-- Token refresh: daily 03:00
-- Monitoring: 12:00 + 18:00 (twice daily)
+- **Railway:** service `DailyGlobeFacts` (`production`) — active deployment removed (`railway down`) to stop compute/memory charges; env vars (18), domain (`https://dailyglobefacts-production.up.railway.app`), and GitHub link preserved
+- **Supabase:** project `DailyGlobeFacts` (`hhuaasnifaywkollvxsb`, `eu-west-1`) — `INACTIVE` (paused)
+- **Windows Scheduled Task:** `DailyGlobeFactsBot` — `Disabled`
+- **Instagram:** `@daily.globe.facts` (Business, OAuth; will require reconnect via `📸 Instagram → 🔗 Connect` after >60 days pause)
+- **Schedules (when running):** auto-publish every 5 minutes, token refresh daily 03:00, queue monitoring 12:00 + 18:00 (`Europe/Berlin`)
 
-## Database
+## Database (snapshot before pause)
 
-| Table | Records |
-|-------|---------|
-| posts | ~15 (real content) |
-| post_captions | ~15 (versioned) |
-| publish_queue | 0-2 (varies) |
-| generation_logs | ~15 |
-| publish_logs | ~5 |
-| settings | 19 (config) |
+| Table | Records / Notes |
+|-------|-----------------|
+| posts | 125 (non-deleted) |
+| publish_queue | 0 queued |
+| generation_logs | total OpenAI spend \$0.1068 (last generation: 2026-09-17) |
+| publish_logs | last log: 2026-07-28 |
+| post_captions | versioned captions |
+| settings | key-value config + `instagram_auth` |
 
 ## Migrations: 001-007 all applied
 

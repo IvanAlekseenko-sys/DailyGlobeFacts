@@ -1,5 +1,7 @@
 # DailyGlobeFacts
 
+> **Status (2026-11-21):** Paused — Railway active deployment removed, Supabase project paused, and local Windows scheduled task disabled to eliminate idle hosting costs. See [Deployment](docs/DEPLOYMENT.md) to resume.
+
 Instagram auto-posting system for educational geography content — real photographs with text overlays.
 
 ## Features

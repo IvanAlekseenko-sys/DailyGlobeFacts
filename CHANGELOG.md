@@ -2,6 +2,12 @@
 
 All notable changes to DailyGlobeFacts.
 
+## [1.0.1] — 2026-11-21 (Infrastructure Pause)
+
+### Changed
+- **Production paused** — removed active Railway deployment (`railway down`), paused Supabase project (`INACTIVE`), and disabled local Windows scheduled task `DailyGlobeFactsBot` to stop idle compute/memory usage while preserving all environment variables, domain, and database state
+- **Documentation updated** — synced `CURRENT_STATE.md`, `AI_HANDOVER.md`, `README.md`, `docs/DEPLOYMENT.md`, `docs/ROADMAP.md`, and `docs/ARCHITECTURE.md` with paused status and resume steps
+
 ## [1.0.1] — 2026-07-11
 
 ### Fixed

@@ -2,7 +2,7 @@
 
 ## v1.0 — Reference Implementation (CURRENT)
 
-Status: ✅ Production
+Status: ⏸️ Paused (2026-11-21; production deployment and database paused to save hosting costs)
 
 ### Completed
 - Multi-story carousel generation with weighted scoring

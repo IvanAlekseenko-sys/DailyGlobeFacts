@@ -7,10 +7,10 @@
 
 **DailyGlobeFacts** — automated Instagram carousel publishing for educational geography content.
 
-**Status:** Production v1.0 — actively publishing to Instagram
-**Instagram:** @daily.globe.facts
-**Deploy:** Railway → https://dailyglobefacts-production.up.railway.app
-**Health:** GET /health
+**Status:** Paused (2026-11-21) — Railway deployment removed (`railway down`), Supabase project paused (`INACTIVE`), local Windows task `DailyGlobeFactsBot` disabled. Env vars and domain are preserved for resume.
+**Instagram:** @daily.globe.facts (reconnect via bot after >60 days pause)
+**Deploy:** Railway → https://dailyglobefacts-production.up.railway.app (currently no active deployment)
+**Health:** GET /health (offline while paused)
 
 ## Architecture
 
