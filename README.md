@@ -1,254 +1,121 @@
 # DailyGlobeFacts
 
-> **Status (2026-11-21):** Paused — Railway active deployment removed, Supabase project paused, and local Windows scheduled task disabled to eliminate idle hosting costs. See [Deployment](docs/DEPLOYMENT.md) to resume.
+## Project Overview
 
-Instagram auto-posting system for educational geography content — real photographs with text overlays.
+DailyGlobeFacts is an automated content generation, image rendering, and social media publishing pipeline built with Node.js and TypeScript. It generates educational geography carousel posts, sources real location photography via the Pexels API, renders text overlays onto portrait images using `node-canvas`, and provides an interactive Telegram bot for human-in-the-loop review, approval, scheduling, and Instagram Graph API publishing.
 
-## Features
+## Key Features
 
-- **Real photography** — Pexels API sources actual location photos (portrait orientation, cached locally)
-- **Photo-based rendering** — text overlaid on photos with gradient darkening for readability
-- **AI-powered content generation** — GPT-5.4-mini generates documentary-style carousels
-- **Instagram publishing** — OAuth connection, carousel publishing via Graph API
-- **Telegram bot** — inline keyboards, review, publish, queue management
-- **Publishing queue** — scheduled publishing with automatic retry
-- **QA validation** — pre-publish checks for images, captions, hashtags, Instagram permissions
-- **Audit logging** — structured logs for all critical actions
-- **Budget control** — daily/monthly spending limits for OpenAI API
-- **Auto-refresh** — Instagram tokens auto-refresh daily
+- **AI Content Generation:** Generates multiple story candidates via the OpenAI API, scores them on structured criteria, and produces captions.
+- **Photo Sourcing & Rendering:** Fetches portrait photography from the Pexels API (with local caching) and renders readable carousel slides using `node-canvas` with bundled Montserrat fonts and gradient overlays.
+- **Telegram Review Workflow:** Interactive bot built with `grammy` supporting inline keyboards for previewing slides, approving, rejecting, regenerating captions/images, and managing the publish queue.
+- **Scheduled Publishing & Retry:** Background scheduler checking the queue every 5 minutes with exponential backoff (up to 3 retries), hourly queue monitoring, and daily Instagram OAuth token refresh.
+- **Pre-Publish QA & Audit Logging:** Automated validation of images, captions, hashtags, and Instagram permissions before publishing, combined with structured `pino` audit logs and OpenAI API budget limits.
+- **Health Check & OAuth Server:** Express HTTP server exposing `GET /health` with component status and `/auth/*` for Instagram OAuth callbacks.
 
-## Tech Stack
+## Technology Stack
 
-- **Runtime:** Node.js 22 + TypeScript
-- **AI:** OpenAI API (GPT-5.4-mini)
-- **Database:** Supabase (PostgreSQL)
-- **Storage:** Supabase Storage (ig-carousel bucket)
-- **Telegram:** grammy (inline keyboards, callback queries)
-- **Rendering:** node-canvas (native, no browser)
-- **Image sourcing:** Pexels API (portrait photos, cached locally)
-- **Fonts:** Montserrat ExtraBold/Bold/Regular (bundled TTF)
-- **HTTP:** Express (OAuth callback + health check)
-- **Deployment:** Railway (Docker multi-stage build)
+- **Runtime & Language:** Node.js 22, TypeScript
+- **HTTP & Bot:** Express, grammy (Telegram Bot API)
+- **Database & Storage:** Supabase (PostgreSQL + Storage bucket)
+- **AI & Media:** OpenAI API, Pexels API, `node-canvas`
 - **Logging:** pino (structured JSON)
+- **Containerization & Deployment:** Docker (multi-stage build), Railway
 
-## Architecture
+## Architecture / Project Structure
 
-```
+```text
 Telegram Bot (grammy long-polling)
     ↕
 Express HTTP Server (port 3000)
-    ├── /health (health check)
-    └── /auth/* (Instagram OAuth)
+    ├── /health        (component health check)
+    └── /auth/*        (Instagram OAuth callback)
 
-OpenAI API → Content Generation → Supabase DB
-                                       ↓
-                    Telegram Review → Approve → Render → QA → Publish
-                                       ↓                    ↓
-                              Rejected/Regenerate    Instagram Graph API
-                                                         ↓
-                                              Supabase Storage (images)
-
-Scheduler (every 5min):
-  Queue → Next scheduled → Validate → Publish → Retry on failure
-  Monitor (every hour): warn if queue < 3, no posts tomorrow, empty
+OpenAI API -> Content Generation -> Supabase PostgreSQL
+                                        ↓
+                   Telegram Review -> Approve -> Render -> QA -> Publish
+                                        ↓                         ↓
+                             Reject / Regenerate         Instagram Graph API
+                                                                  ↓
+                                                      Supabase Storage (slides)
 ```
 
-## Content Pipeline
-
-### Generation
-1. `/generate` → OpenAI generates 3 story variants
-2. AI scores each variant (Reveal 35 + Hook 20 + Curiosity 15 + ...)
-3. Best story selected automatically
-4. Captions generated using fun_fact as central narrative
-5. Post saved as `draft`
-
-### Review (Telegram)
-1. 📋 Review → cover slide + summary + caption
-2. ✅ Approve / 🔄 Regenerate / ❌ Reject
-3. 📝 Caption / 🔨 Render & Upload
-
-### Publishing
-1. QA validation (images, caption, hashtags, Instagram connection)
-2. If QA passes → Instagram Graph API carousel publish
-3. If QA fails → detailed report to Telegram
-4. Retry up to 3 times with exponential backoff
-
-### Scheduled Publishing
-1. 🕗 Schedule → pick date/time
-2. Scheduler auto-publishes at scheduled time
-3. Queue management: reorder, reschedule, remove
-
-## Publishing States
-
-```
-draft → approved → rendered → queued → publishing → published
-  ↓         ↓         ↓         ↓         ↓
-rejected  rejected  failed    failed    failed (retry)
+```text
+src/
+├── index.ts                     # Application entry point & scheduler startup
+├── config/                      # Environment configuration & optional Redis
+├── db/                          # Supabase client, settings cache, SQL migrations (001-007)
+├── modules/
+│   ├── audit/                   # Structured audit logging
+│   ├── carousel/                # Photo sourcing, quality filtering, canvas rendering
+│   ├── content/                 # Post CRUD, TypeScript types, caption generation
+│   ├── generator/               # Multi-story generation & scoring prompts
+│   ├── instagram/               # OAuth token lifecycle, publishing, pre-publish QA
+│   ├── publisher/               # Publishing queue management
+│   ├── scheduler/               # Auto-publish loop, monitoring & notifications
+│   └── telegram/                # Bot commands & inline keyboard handlers
+├── routes/                      # Express /health and /auth routes
+├── server/                      # Express server setup
+└── utils/                       # Logger utilities
 ```
 
-## Telegram Commands
-
-| Command | Description |
-|---------|-------------|
-| `/start` | Main menu with inline keyboard |
-| `/generate [count]` | Generate posts |
-| `/list [status]` | List posts with numbered selection |
-| `/preview <id>` | Preview carousel slides |
-| `/render <id>` | Build carousel and upload to Storage |
-| `/stats` | Show statistics |
-| `/cost` | Show OpenAI expenses |
-| `/budget` | Show budget limits |
-
-### Inline Keyboard Actions
-
-| Button | Action |
-|--------|--------|
-| 📋 Review | Full review page with cover + summary |
-| 👁 Preview | Send all slides as images |
-| 📝 Caption | Generate/regenerate caption |
-| 🔨 Render | Build carousel, upload to Storage |
-| ✅ Approve | Mark as approved |
-| ❌ Reject | Mark as rejected |
-| 📤 Publish | QA validate + publish to Instagram |
-| 📅 Queue | View/manage publish queue |
-
-## Queue Management
-
-| Button | Action |
-|--------|--------|
-| ⬆️ Move Up | Move post earlier in queue |
-| ⬇️ Move Down | Move post later in queue |
-| 🚀 Publish Now | Publish immediately |
-| 🕓 Reschedule | Set new date/time |
-| 🗑 Remove | Remove from queue |
-
-## Scheduler
-
-- **Auto-publish:** Every 5 minutes, checks queue for due posts
-- **Monitoring:** Every hour, warns if:
-  - Queue is empty
-  - No posts scheduled for tomorrow
-  - Fewer than 3 posts queued
-- **Retry:** Exponential backoff (5s → 10s → 20s), max 3 retries
-- **Token refresh:** Daily at 03:00, refreshes if < 7 days to expiry
-
-## Health Check
-
-`GET /health` returns:
-
-```json
-{
-  "status": "ok|degraded",
-  "components": {
-    "settings": { "status": "ok" },
-    "supabase": { "status": "ok" },
-    "instagram": { "status": "connected", "detail": "59 days until expiry" }
-  }
-}
-```
-
-## Setup
+## Installation and Setup
 
 ### Prerequisites
-- Node.js 22+
-- Supabase account
-- Pexels API key (free, 200 req/hr)
-- OpenAI API key
-- Telegram bot token
-- Facebook Developer App (Instagram Graph API)
 
-### Installation
+- Node.js 22+
+- Supabase project (PostgreSQL + Storage)
+- API credentials for OpenAI, Pexels, Telegram Bot (`@BotFather`), and a Meta Developer App (Instagram Graph API)
+
+### Local Setup
+
 ```bash
 git clone https://github.com/IvanAlekseenko-sys/DailyGlobeFacts.git
 cd DailyGlobeFacts
 npm install
 cp .env.example .env
-# Configure .env
+# Edit .env with your own credentials
 npm run dev
 ```
 
-### Environment Variables
+### Database Migrations
+
+Apply the SQL migrations in `src/db/migrations/` (001–007) to your Supabase PostgreSQL database before starting the service.
+
+### Docker
+
+The repository includes a multi-stage `Dockerfile` for containerized deployment.
+
+## Configuration
+
+Configure the following environment variables in `.env` (see `.env.example`):
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `OPENAI_API_KEY` | Yes | OpenAI API key |
+| `OPENAI_API_KEY` | Yes | OpenAI API key for content generation |
 | `SUPABASE_URL` | Yes | Supabase project URL |
 | `SUPABASE_SECRET_KEY` | Yes | Supabase service role key |
-| `TELEGRAM_BOT_TOKEN` | Yes | Telegram bot token |
-| `TELEGRAM_CHAT_ID` | Yes | Telegram admin chat ID |
-| `TELEGRAM_ALLOWED_USERS` | Yes | Comma-separated Telegram user IDs |
-| `PEXELS_API_KEY` | Yes | Pexels API key (free) |
-| `INSTAGRAM_APP_ID` | Yes | Facebook Developer App ID |
-| `INSTAGRAM_APP_SECRET` | Yes | Facebook Developer App Secret |
-| `OAUTH_REDIRECT_URI` | Yes | OAuth callback URL |
-| `OAUTH_STATE_SECRET` | Yes | CSRF protection secret |
-| `PORT` | No | HTTP server port (default: 3000) |
-| `REDIS_URL` | No | Redis for BullMQ (optional) |
+| `TELEGRAM_BOT_TOKEN` | Yes | Telegram bot token from `@BotFather` |
+| `TELEGRAM_CHAT_ID` | Yes | Admin Telegram chat ID |
+| `TELEGRAM_ALLOWED_USERS` | Yes | Comma-separated list of authorized Telegram user IDs |
+| `PEXELS_API_KEY` | Yes | Pexels API key for location photography |
+| `INSTAGRAM_APP_ID` | Yes | Meta Developer App ID |
+| `INSTAGRAM_APP_SECRET` | Yes | Meta Developer App Secret |
+| `OAUTH_REDIRECT_URI` | Yes | Public OAuth callback URL (`/auth/callback`) |
+| `OAUTH_STATE_SECRET` | Yes | Secret used for OAuth CSRF state protection |
+| `PORT` | No | HTTP server port (default: `3000`) |
+| `REDIS_URL` | No | Optional Redis connection URL |
 
-### Database Migration
-Run migration 006 in Supabase SQL Editor:
-```sql
--- See src/db/migrations/006_publish_queue.sql
-```
+Never commit `.env` or real tokens to version control.
 
-### Instagram Connection
-1. Bot → 📸 Instagram → 🔗 Connect Instagram
-2. Authorize in Facebook Login
-3. Account connected automatically
+## Current Status
 
-## Project Structure
+**Feature-complete; production deployment currently paused (since 2026-11-21).**
 
-```
-src/
-├── index.ts                          # Entry point + scheduler
-├── config/
-│   ├── index.ts                      # Environment config
-│   └── redis.ts                      # Redis connection (optional)
-├── db/
-│   ├── supabase.ts                   # Supabase client
-│   ├── settings.ts                   # Settings cache
-│   └── migrations/                   # SQL migrations (001-006)
-├── modules/
-│   ├── audit/
-│   │   └── audit.service.ts          # Structured audit logging
-│   ├── carousel/
-│   │   ├── carousel.service.ts       # Template/photo renderer selection
-│   │   ├── photo-renderer.ts         # Photo-based carousel renderer
-│   │   ├── image.service.ts          # Pexels API + quality filter
-│   │   └── renderer.ts              # Template-based renderer
-│   ├── content/
-│   │   ├── content.service.ts        # CRUD for posts
-│   │   ├── content.types.ts          # TypeScript interfaces
-│   │   └── caption.service.ts        # Caption generation (v3)
-│   ├── generator/
-│   │   ├── generator.service.ts      # Multi-story generation
-│   │   └── prompts.ts               # Story validation + scoring
-│   ├── instagram/
-│   │   ├── auth.service.ts           # OAuth token management
-│   │   ├── publish.service.ts        # IG Graph API carousel publish
-│   │   └── validation.service.ts     # Pre-publish QA checks
-│   ├── publisher/
-│   │   └── queue.service.ts          # Publishing queue CRUD
-│   ├── scheduler/
-│   │   ├── scheduler.service.ts      # Auto-publish + monitoring
-│   │   └── notification.service.ts   # Telegram notifications
-│   └── telegram/
-│       └── bot.ts                    # Bot commands + inline keyboards
-├── routes/
-│   ├── auth.ts                       # Instagram OAuth endpoints
-│   └── health.ts                     # Health check with component status
-├── server/
-│   └── index.ts                      # Express HTTP server
-└── utils/
-    └── logger.ts                     # Pino logger
-```
+The Railway deployment, Supabase project, and local scheduled task were intentionally paused to avoid idle hosting costs. All source code, SQL migrations (001–007), Docker configuration, and documentation remain intact and ready to redeploy when needed.
 
-## Documentation
+Additional project documentation is available in `docs/` (`ARCHITECTURE.md`, `DATABASE.md`, `DEPLOYMENT.md`, `DECISIONS.md`, `ROADMAP.md`) and `CHANGELOG.md`.
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database](docs/DATABASE.md)
-- [AI Context](docs/AI_CONTEXT.md)
-- [Deployment](docs/DEPLOYMENT.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Decisions](docs/DECISIONS.md)
-- [Changelog](CHANGELOG.md)
+## AI-assisted Development
+
+This project was developed with the support of AI assistants and coding agents. System architecture, workflow design, API integrations, database migrations, debugging, deployment configuration, and operational decisions were directed, tested, and verified manually.
